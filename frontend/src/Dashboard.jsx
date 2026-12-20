@@ -1,3 +1,5 @@
+import AlertToast from './AlertToast'
+import { stockUnitLabel } from './inventory.js'
 import { useAccountCheck } from './useAccountCheck'
 import { prescriptionFiles } from './prescriptionStore'
 import { Directions, Frequency } from './Directions'
@@ -82,7 +84,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
   const upcoming = next[0]
   const pending = doses.filter(dose => dose.type === 'pending')
   const today = localDate(now)
-  const inventory = inventoryGroups(treatments, today)
+  const inventory = inventoryGroups(treatments, today, reports)
   const lowStock = inventory.filter(needsRestock)
   const lead = snapshot.lead ?? 15
   const reminders = remindersFor(treatments, reports, now, lead)
@@ -92,7 +94,6 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
   const read = new Set(snapshot.readAlerts ?? [])
   const unread = alerts.filter(alert => !read.has(alert.key))
   const notificationCount = unread.length
-  const nextReminder = unread.find(alert => alert.type === 'reminder')?.dose
   const [message, setMessage] = useState('')
   useEffect(() => {
     if (!message) return
@@ -308,7 +309,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
           </div>
 
           <div className="user-profile">
-            <Search key={screen} treatments={treatments}
+            <Search key={screen + language} treatments={treatments}
               pages={[...menuItems, { id: 'create-treatment', label: t(screenTitles['create-treatment']) }]}
               onNavigate={onNavigate} onDetails={openTreatment} onOpen={() => setMenuOpen(false)} />
             <LanguagePicker compact onLanguage={onLanguage}/>
@@ -336,20 +337,17 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
           </span> : t(message.text ?? message)}
           {message.previous && <button className="undo-last" onClick={undo}>{t('ביטול פעולה')}</button>}
         </div>
-        <div aria-live="polite">
-          {screen !== 'notifications' && nextReminder && (
-            <button type="button" className="reminder-banner" onClick={() => onNavigate('notifications')}>
-              {t("תזכורת למנה הקרובה ·")} <bdi>{nextReminder.medicine}</bdi> {t("בשעה")} <bdi>{nextReminder.time}</bdi> {t("· לכל ההתראות")}
-            </button>
-          )}
-        </div>
+        <AlertToast alerts={alerts} read={read} onOpen={() => {
+          setMenuOpen(false)
+          onNavigate('notifications')
+        }}/>
         {logoutOpen && <LogoutDialog onConfirm={onLogout} onClose={() => setLogoutOpen(false)} />}
         {stockPrompt && selectedTreatment?.id === stockPrompt && (
           <Dialog title={t(selectedTreatment.stock ? 'הוספת מלאי' : 'הגדרת מלאי')}
             icon={<DashboardIcon name="inventory"/>} onClose={() => setStockPrompt(null)}>
             <div className="quick-stock dm-box">
               <strong><bdi>{selectedTreatment.medicineName}</bdi></strong>
-              {selectedTreatment.stock && <span>{t('במלאי:')} {selectedTreatment.stock.quantity} <bdi>{selectedTreatment.stockUnit}</bdi></span>}
+              {selectedTreatment.stock && <span>{t('במלאי:')} {selectedTreatment.stock.quantity} <bdi>{stockUnitLabel(selectedTreatment.stockUnit)}</bdi></span>}
               <StockEditor item={selectedTreatment} adding={!!selectedTreatment.stock}
                 cancelLabel={t('אחר כך')} onCancel={() => setStockPrompt(null)}
                 onSave={stock => {
@@ -483,7 +481,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
                     {doses.map((dose) => (
                       <tr key={dose.id}>
                         <td data-label={t("שעה")}><bdi dir="ltr">{dose.time}</bdi></td>
-                        <td data-label={t("תרופה")}><span><bdi>{dose.medicine}</bdi> · {dose.quantity} {dose.unit}<Directions ids={dose.cues}/></span></td>
+                        <td data-label={t("תרופה")}><span><bdi>{dose.medicine}</bdi> · {dose.quantity} {stockUnitLabel(dose.unit)}<Directions ids={dose.cues}/></span></td>
                         <td data-label={t("מצב")}>
                           <span className={`dose-status ${dose.type}`}>
                             {t(dose.status)}
@@ -556,7 +554,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
                       ? <span className="treatment-status">{t('הסתיים')}</span>
                       : <TreatmentStatus active={item.active} />}
                     <span dir="ltr">{item.doseTimes.join(', ')}</span>
-                    {prefs.gallery && <span>{item.doseQuantity} {item.stockUnit} · <Frequency plan={item}/></span>}
+                    {prefs.gallery && <span>{item.doseQuantity} {stockUnitLabel(item.stockUnit)} · <Frequency plan={item}/></span>}
                   </div>
                   <button
                     type="button"

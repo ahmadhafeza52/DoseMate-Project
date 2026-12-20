@@ -1,3 +1,4 @@
+import { stockUnitLabel } from './inventory.js'
 import { useState } from 'react'
 import { direction, locale, t } from './i18n'
 
@@ -34,7 +35,7 @@ async function createPdf(rows, range) {
     }
     cells(['תאריך','תרופה','כמות','שעה','דיווח','מצב'].map(t),0)
     rows.slice(start,start+20).forEach((row,i) => cells([
-      row.date,row.medicine,row.quantity+' '+row.unit,row.time,
+      row.date,row.medicine,row.quantity+' '+stockUnitLabel(row.unit),row.time,
       row.reportedAt ? new Date(row.reportedAt).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'}) : '—',
       [t(row.status), row.reason].filter(Boolean).join(' · '),
     ],i+1))

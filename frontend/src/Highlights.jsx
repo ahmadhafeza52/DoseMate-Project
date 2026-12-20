@@ -1,3 +1,4 @@
+import { stockUnitLabel } from './inventory.js'
 import { useEffect, useRef, useState } from 'react'
 import { t, locale } from './i18n'
 import { remaining } from './highlights.js'
@@ -41,7 +42,7 @@ export function Island({ doses, onDetails, setNow }) {
     {open && <div className="island-body">
       <strong>{new Date(at).toLocaleDateString(locale(), {dateStyle:'medium'})} · <bdi>{doses[0].time}</bdi></strong>
       {doses.map(dose => <button key={dose.id} onClick={() => { toggle(false); onDetails(dose.treatmentId) }}>
-        <span><bdi>{dose.medicine}</bdi> · {dose.quantity} {dose.unit}</span>
+        <span><bdi>{dose.medicine}</bdi> · {dose.quantity} {stockUnitLabel(dose.unit)}</span>
         <small>{t('פרטי טיפול')}</small>
       </button>)}
     </div>}

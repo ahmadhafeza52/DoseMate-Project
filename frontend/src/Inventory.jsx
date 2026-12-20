@@ -1,23 +1,33 @@
 import { t } from './i18n'
 import { useState } from 'react'
-import { weekDemand, stockStatus } from './inventory'
+import { weekDemand, stockStatus, stockUnitLabel, stockTotal } from './inventory'
 import './Inventory.css'
 
 const labels = { unknown: 'טרם הוגדר', empty: 'אזל המלאי', low: 'מלאי נמוך', ok: 'תקין' }
 
 export function StockEditor({ item, adding, onSave, onCancel, cancelLabel = t("ביטול") }) {
+  const unit = stockUnitLabel(item.stockUnit)
+  const existingTotal = stockTotal(item.stock, [], item.stockUnit) ?? item.stock?.quantity
   const [error, setError] = useState('')
   function submit(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const amount = Number(data.get('amount'))
     const quantity = adding ? Number((item.stock.quantity + amount).toPrecision(15)) : amount
-    if (amount < 0 || !Number.isFinite(Number(data.get('threshold'))) || Number(data.get('threshold')) < 0 || !Number.isFinite(quantity) || (adding && quantity <= item.stock.quantity)) {
+    const threshold = adding ? item.stock.threshold : Number(data.get('threshold'))
+    if (amount < 0 || !Number.isFinite(threshold) || threshold < 0 || !Number.isFinite(quantity) || (adding && quantity <= item.stock.quantity)) {
       setError(t("יש להזין תוספת חיובית בטווח שניתן לשמור."))
       return
     }
+    const total = adding
+      ? Number((existingTotal + amount).toPrecision(15))
+      : existingTotal ?? Number(data.get('total') || quantity)
+    if (!Number.isFinite(total) || total < quantity) {
+      setError(t('הכמות הכוללת לא יכולה להיות קטנה מהכמות שנותרה.'))
+      return
+    }
     const version = adding || quantity === item.stock?.quantity ? item.stock?.version : crypto.randomUUID()
-    if (onSave({ quantity, threshold: Number(data.get('threshold')), version }) === false) {
+    if (onSave({ quantity, total, threshold, version }) === false) {
       setError(t('השמירה נכשלה'))
     }
   }
@@ -25,15 +35,19 @@ export function StockEditor({ item, adding, onSave, onCancel, cancelLabel = t("�
   return (
     <form className="stock-editor" onSubmit={submit}>
       <label>
-        {adding ? t("כמות להוספה") : t("כמות נוכחית")} ({item.stockUnit})
-        <input name="amount" type="number" min="0" step="any" required
+        {adding ? t("כמות להוספה") : t("כמות שנותרה")} {unit && <bdi>({unit})</bdi>}
+        <input name="amount" type="number" min="0" max={adding ? undefined : existingTotal} step="any" required
           defaultValue={adding ? '' : item.stock?.quantity ?? ''} />
       </label>
-      <label>
-        {t("סף מלאי נמוך (")}{item.stockUnit})
+      {!item.stock && <label>
+        {t('כמות כוללת')}
+        <input name="total" type="number" min="0" step="any" placeholder={t('כמו הכמות שנותרה')} />
+      </label>}
+      {!adding && <label>
+        {t("סף התראה")} {unit && <bdi>({unit})</bdi>}
         <input name="threshold" type="number" min="0" step="any" required
           defaultValue={item.stock?.threshold ?? 0} />
-      </label>
+      </label>}
       <div>
         <button className="add-treatment-button" type="submit">{t("שמירה")}</button>
         <button className="text-button" type="button" onClick={onCancel}>{cancelLabel}</button>
@@ -69,27 +83,43 @@ export default function Inventory({ treatments, today, reports, onCreate, onSave
         return (
           <article data-state={status} className="stock-item" key={item.id}>
             <header>
-              <h3><bdi>{item.medicineName}</bdi>{!item.active && t("· טיפול לא פעיל")}</h3>
-              <span className={`stock-badge ${status}`}>{t(labels[status])}</span>
+              <div className="stock-title">
+                <h3><bdi>{item.medicineName}</bdi></h3>
+                <span className={`stock-badge ${status}`}>{t(labels[status])}</span>
+              </div>
+              <p className="stock-context">
+                <span>{item.active ? t('טיפולים פעילים') + ' · ' + item.plans.length : t('טיפול לא פעיל')}</span>
+                {stockUnitLabel(item.stockUnit) && <bdi>{stockUnitLabel(item.stockUnit)}</bdi>}
+              </p>
             </header>
-            <p className="stock-context"><bdi>{item.stockUnit}</bdi> · {t('טיפולים פעילים')} {item.plans.length}</p>
             <dl>
-              <div><dt>{t("במלאי")}</dt><dd>{item.stock ? `${item.stock.quantity} ${item.stockUnit}` : '—'}</dd></div>
-              <div><dt>{t("סף התראה")}</dt><dd>{item.stock ? `${item.stock.threshold} ${item.stockUnit}` : '—'}</dd></div>
-              <div><dt>{t("נדרש ל־7 ימים")}</dt><dd>{demand}</dd></div>
+              <div>
+                <dt>{t("במלאי")}</dt>
+                <dd className="stock-level" dir="ltr">
+                  {item.stock?.quantity ?? '—'}
+                  {item.stock?.total > 0 && <>
+                    <span className="stock-total">/{item.stock.total}</span>
+                    <span className="stock-track" aria-hidden="true">
+                      <span style={{width: (100 * item.stock.quantity / item.stock.total) + '%'}}/>
+                    </span>
+                  </>}
+                </dd>
+              </div>
+              <div><dt>{t("סף התראה")}</dt><dd dir="ltr">{item.stock?.threshold ?? '—'}</dd></div>
+              <div><dt>{t("נדרש ל־7 ימים")}</dt><dd dir="ltr">{demand}</dd></div>
             </dl>
             {editor?.id === item.id ? (
               <StockEditor item={item} adding={editor.adding}
                 onCancel={() => setEditor(null)}
-                onSave={stock => { onSave(item.id, stock); setEditor(null) }} />
+                onSave={stock => { if (onSave(item.id, stock) === false) return false; setEditor(null) }} />
             ) : (
               <footer>
                 <button type="button" className="add-treatment-button"
                   onClick={() => setEditor({ id: item.id, adding: !!item.stock })}>
-                  {item.stock ? t("הוספת מלאי") : t("הגדרת מלאי")}
+                  <span aria-hidden="true">＋</span> {item.stock ? t("הוספת כמות") : t("הגדרת מלאי")}
                 </button>
                 {item.stock && <button type="button" className="text-button"
-                  onClick={() => setEditor({ id: item.id, adding: false })}>{t("עדכון כמות וסף")}</button>}
+                  onClick={() => setEditor({ id: item.id, adding: false })}>{t("עריכת מלאי")}</button>}
               </footer>
             )}
           </article>

@@ -1,3 +1,4 @@
+import { stockUnitLabel } from './inventory.js'
 import { Directions } from './Directions'
 import { useState } from 'react'
 import { localDate, withTimeMarker } from './dailyDoses'
@@ -14,7 +15,7 @@ export function Timeline({ doses, onReport, onDetails, now, today = true }) {
           <time dir="ltr">{dose.time}</time>
           <div>
             <button className="text-button" onClick={() => onDetails(dose.treatmentId)}><bdi>{dose.medicine}</bdi></button>
-            <p>{dose.quantity} <bdi>{dose.unit}</bdi></p><Directions ids={dose.cues}/>
+            <p>{dose.quantity} <bdi>{stockUnitLabel(dose.unit)}</bdi></p><Directions ids={dose.cues}/>
             {dose.note && <small className="personal-note" dir="auto">{dose.note}</small>}
           </div>
           <span className={`dose-status ${dose.type}`}>{t(dose.status)}</span>

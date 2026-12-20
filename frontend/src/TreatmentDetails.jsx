@@ -1,3 +1,4 @@
+import { stockUnitLabel } from './inventory.js'
 import { Directions, Frequency } from './Directions'
 import { t } from './i18n'
 import { useRef, useState } from 'react'
@@ -63,7 +64,7 @@ function TreatmentDetails({ treatment, treatments, onBack, onCreate, onSave, onD
             <dl>
               <div>
                 <dt>{t("כמות למנה")}</dt>
-                <dd>{treatment.doseQuantity} <bdi>{treatment.stockUnit}</bdi></dd>
+                <dd>{treatment.doseQuantity} <bdi>{stockUnitLabel(treatment.stockUnit)}</bdi></dd>
               </div>
               <div>
                 <dt>{t("תקופת הטיפול")}</dt>

@@ -1,3 +1,4 @@
+import { stockUnitLabel } from './inventory.js'
 import { t, locale } from './i18n'
 import { useState } from 'react'
 import { summarizeReports, adherence } from './reportSummary'
@@ -94,7 +95,7 @@ export default function History({ reports, treatments, now }) {
                     <tr key={row.id}>
                       <td data-label={t("תאריך המנה")}><time dateTime={row.date} dir="ltr">{row.date.split('-').reverse().join('.')}</time></td>
                       <td data-label={t("תרופה")}><bdi>{row.medicine}</bdi></td>
-                      <td data-label={t("כמות")}><span>{row.quantity} <bdi>{row.unit}</bdi></span></td>
+                      <td data-label={t("כמות")}><span>{row.quantity} <bdi>{stockUnitLabel(row.unit)}</bdi></span></td>
                       <td data-label={t("שעה מתוכננת")}>{row.time}</td>
                       <td data-label={t("דיווח")}>{row.reportedAt ? <time dateTime={row.reportedAt} dir="ltr">{new Date(row.reportedAt).toLocaleDateString(locale())} {clock.format(new Date(row.reportedAt))}</time> : '—'}</td>
                       <td data-label={t("מצב וסיבה")}>{t(row.status)}{row.reason && ' · ' + row.reason}</td>

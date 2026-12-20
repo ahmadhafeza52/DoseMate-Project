@@ -1,3 +1,4 @@
+import { stockUnitLabel } from './inventory.js'
 import { Directions } from './Directions'
 import { t, locale } from './i18n'
 import { useState } from 'react'
@@ -44,7 +45,7 @@ function Journal({ treatments, reports, now, onReport, onDetails }) {
                 <td data-label={t("שעה")}><span dir="ltr">{dose.time}</span></td>
                 <td data-label={t("תרופה")}><span>{onDetails && treatments.some(item => item.id === dose.treatmentId)
                   ? <button className="text-button" onClick={() => onDetails(dose.treatmentId)}>{dose.medicine}</button>
-                  : <bdi>{dose.medicine}</bdi>} · {dose.quantity} {dose.unit}<Directions ids={dose.cues}/></span></td>
+                  : <bdi>{dose.medicine}</bdi>} · {dose.quantity} {stockUnitLabel(dose.unit)}<Directions ids={dose.cues}/></span></td>
                 <td data-label={t("מצב")}>
                   <span className={`dose-status ${dose.type}`}>
                     {t(dose.status)}{dose.reason && ' · ' + dose.reason}

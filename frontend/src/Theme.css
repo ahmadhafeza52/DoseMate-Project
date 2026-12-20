@@ -76,7 +76,7 @@ html:not([data-theme="dark"]) #root .account-menu .user-avatar:not(:has(img)) {
   }
   [data-theme="dark"] :is(.sidebar-item.active, .sidebar-item:hover, .header-bell:hover, .user-avatar,
     .dialog-icon, .dialog-close, .dose-confirmation, .summary-icon, .notice-time, .dose-times time,
-    .dose-days span, .companion-access li, .dose-status.upcoming, .reminder-banner,
+    .dose-days span, .companion-access li, .dose-status.upcoming,
     .weekday-options label:has(:checked), .outcome label:has(:checked)) {
     background: #303032;
     color: var(--ink);

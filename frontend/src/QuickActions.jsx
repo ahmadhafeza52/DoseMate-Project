@@ -1,3 +1,4 @@
+import { stockUnitLabel } from './inventory.js'
 import { useEffect, useRef, useState } from 'react'
 import { Dialog } from './DashboardDialogs'
 import DashboardIcon from './DashboardIcon'
@@ -61,7 +62,7 @@ export default function QuickActions({ plans, create, saveStock }) {
           <div className="quick-stock dm-box">
             <label>{t('תרופה')}
               <select value={index} onChange={e => choose(Number(e.target.value))}>
-                {plans.map((plan,i) => <option value={i} key={plan.id}>{plan.medicineName} · {plan.stockUnit}</option>)}
+                {plans.map((plan,i) => <option value={i} key={plan.id}>{plan.medicineName} · {stockUnitLabel(plan.stockUnit)}</option>)}
               </select>
             </label>
             <StockEditor key={item.id} item={item} adding={!!item.stock}

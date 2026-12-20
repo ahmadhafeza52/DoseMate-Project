@@ -27,6 +27,7 @@ export function Search({ pages, treatments, onDetails, onNavigate, onOpen }) {
     if (!open) return
     field.current.focus()
     function dismiss(event) {
+      if (event.target.closest?.('.language-control')) return
       if (!form.current?.contains(event.target)) onClose()
     }
     document.addEventListener('pointerdown', dismiss)
@@ -80,15 +81,42 @@ export function Search({ pages, treatments, onDetails, onNavigate, onOpen }) {
   )
 }
 
+const languages = { he:'עברית', en:'English', ar:'العربية' }
+
 export function LanguagePicker({ onLanguage, compact = false }) {
-  return (
-    <label className={compact ? "theme-toggle language-button" : "language-picker"} title={t("שפה")}>
-      {compact ? <DashboardIcon name="language"/> : t("שפה")}
-      <select aria-label={t("שפה")} value={locale()} onChange={event => onLanguage(event.target.value)}>
-        <option lang="he" value="he">{t("עברית")}</option>
-        <option lang="ar" value="ar">العربية</option>
-        <option lang="en" value="en">English</option>
-      </select>
-    </label>
-  )
+  const [open, setOpen] = useState(false)
+  const root = useRef(null)
+  const trigger = useRef(null)
+  const current = locale()
+  useEffect(() => {
+    if (!open) return
+    function close(event) {
+      if (!root.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown',close)
+    return () => document.removeEventListener('pointerdown',close)
+  }, [open])
+
+  function dismiss() {
+    setOpen(false)
+    trigger.current.focus()
+  }
+
+  return <div ref={root} className={compact ? 'language-control' : 'language-control language-picker'}
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}
+    onKeyDown={event => { if (event.key === 'Escape') dismiss() }}>
+    <button type="button" ref={trigger} className="theme-toggle language-button"
+      title={t('שפה')} aria-label={t('שפה') + ' · ' + languages[current]} aria-expanded={open}
+      onClick={() => setOpen(!open)}>
+      <bdi dir="ltr">{current.toUpperCase()}</bdi>
+      <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true">
+        <path d="M1 1.5 5 5.5 9 1.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+      </svg>
+    </button>
+    {open && <div className="language-options" role="group" aria-label={t('שפה')}>
+      {Object.entries(languages).map(([code, name]) =>
+        <button type="button" key={code} title={name} aria-label={name} aria-pressed={code === current}
+          onClick={() => { dismiss(); onLanguage(code) }}>{code.toUpperCase()}</button>)}
+    </div>}
+  </div>
 }

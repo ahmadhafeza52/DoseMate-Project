@@ -16,6 +16,12 @@ export function coverage(item) {
   return Number.isFinite(days) ? Math.floor(Number(days.toPrecision(15))) : null
 }
 
+// Keep legacy values for grouping, but never print a numeric unit as a second quantity.
+export function stockUnitLabel(value) {
+  const unit = value?.trim()
+  return unit && /^\p{L}/u.test(unit.normalize('NFKC')) ? unit : ''
+}
+
 export const normalize = value => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
 export const stockKey = item => JSON.stringify([normalize(item.medicineName),normalize(item.stockUnit)])
 
@@ -50,6 +56,7 @@ export function sharedInventory(plans) {
     const values = [...stocks.values()]
     const balance = values.length === 1 && (values[0].version || group.length === 1) ? values[0] : {
       quantity:Number(values.reduce((total,s) => total+s.quantity,0).toPrecision(15)),
+      total:values.every(s => s.total > 0) ? Number(values.reduce((sum,s) => sum+s.total,0).toPrecision(15)) : undefined,
       threshold:Math.max(...values.map(s => s.threshold)),
       version:crypto.randomUUID(),
     }
@@ -68,10 +75,24 @@ export function updateStock(plans, id, stock) {
   return plans.map(plan => stockKey(plan) === key ? {...plan,stock} : plan)
 }
 
-export function inventoryGroups(plans, today) {
+export function stockTotal(stock, reports = [], unit = "") {
+  if (!stock) return null
+  if (Number.isFinite(stock.total) && stock.total > 0) return Math.max(stock.total,stock.quantity)
+  // Older entries sometimes stored the pack count in the unit field.
+  const pack = Number(unit.trim())
+  if (/^\d+$/.test(unit.trim()) && Number.isSafeInteger(pack) && pack > 0 && pack >= stock.quantity) return pack
+  if (!stock.version) return null
+  const used = reports.reduce((sum,row) => row.stockVersion === stock.version &&
+    row.type === 'done' && Number.isFinite(row.deducted) && row.deducted > 0 ? sum + row.deducted : sum,0)
+  return used > 0 ? Number((stock.quantity + used).toPrecision(15)) : null
+}
+
+export function inventoryGroups(plans, today, reports = []) {
   return groups(sharedInventory(plans)).map(group => {
     const active = group.filter(p => p.active && (!p.endDate || p.endDate >= today))
-    return {...(active[0] ?? group[0]),active:!!active.length,plans:active}
+    const item = active[0] ?? group[0]
+    const stock = item.stock && {...item.stock,total:stockTotal(item.stock,reports,item.stockUnit)}
+    return {...item,stock,active:!!active.length,plans:active}
   })
 }
 

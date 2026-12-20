@@ -1,5 +1,5 @@
 import PrescriptionPicker, { RenewalFields } from './PrescriptionPicker'
-import { conflicts, suggestions } from './inventory.js'
+import { conflicts, suggestions, stockUnitLabel } from './inventory.js'
 import { localDate } from './dailyDoses.js'
 import { cues } from './recurrence.js'
 import { Directions } from './Directions'
@@ -110,6 +110,9 @@ function TreatmentForm({ treatment, onCancel, onSave, treatments = [], duplicati
     const times = data.getAll('doseTimes')
     if (Number(data.get('doseQuantity')) <= 0) return setError(t("הכמות למנה חייבת להיות גדולה מאפס."))
     if (!name.trim() || !data.get('stockUnit').trim()) return setError(t("יש למלא שם תרופה ויחידת מלאי."))
+    if (!stockUnitLabel(data.get('stockUnit')) && (!editing || data.get('stockUnit') !== treatment.stockUnit)) {
+      return setError(t('יחידת המלאי צריכה להתחיל באות, למשל טבליות או מ״ל.'))
+    }
     if (useDays && !selectedDays.length) return setError(t("יש לבחור לפחות יום נטילה אחד."))
     if (new Set(times).size !== times.length) return setError(t("יש לבחור שעות נטילה שונות זו מזו."))
     if (!editing && (startDate !== localDate(new Date()) || data.get('startDate') !== startDate)) {
@@ -229,7 +232,7 @@ function TreatmentForm({ treatment, onCancel, onSave, treatments = [], duplicati
 
           <div className="form-group">
             <label htmlFor="stock-unit">{t("יחידת מלאי")}</label>
-            <input id="stock-unit" name="stockUnit" type="text" defaultValue={treatment?.stockUnit} required />
+            <input id="stock-unit" name="stockUnit" type="text" placeholder={t("למשל טבליות או מ״ל")} defaultValue={treatment?.stockUnit} required />
           </div>
         </div>
 

@@ -359,3 +359,31 @@ test('account API retains stage and passes only the signed-in ID token', async (
   }
   assert.equal(sent,false)
 })
+
+import { stockUnitLabel } from './inventory.js'
+
+test('numeric stock units are not displayed as a second quantity', () => {
+  for (const value of ['20',' 20.5 ','٢٠','']) assert.equal(stockUnitLabel(value),'')
+  for (const value of ['טבליות','mL','أقراص']) assert.equal(stockUnitLabel(value),value)
+})
+
+import { stockTotal } from './inventory.js'
+
+test('inventory ratios use actual stock and matching historical deductions', () => {
+  const stock = {quantity:18,version:'current'}
+  assert.equal(stockTotal(stock),null)
+  const rows = ['current','previous'].map(stockVersion=>({stockVersion,type:'done',deducted:2}))
+  assert.equal(stockTotal(stock,rows),20)
+  assert.equal(stockTotal({...stock,total:25},rows),25)
+  assert.equal(stockTotal({...stock,total:20,quantity:0}),20)
+})
+
+test('old numeric pack count supplies the denominator once for shared inventory', () => {
+  const item = {...exampleTreatment,stockUnit:'20',stock:{quantity:18,threshold:5,version:'one'}}
+  const [group] = inventoryGroups([item,{...item,id:'second'}],item.startDate)
+  assert.equal(group.stock.quantity,18)
+  assert.equal(group.stock.total,20)
+  assert.equal(stockTotal({...item.stock,total:30},[],'20'),30)
+  assert.equal(stockTotal(item.stock,[],'10'),null)
+  assert.equal(stockTotal(item.stock,[],'20 mg'),null)
+})

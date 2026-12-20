@@ -1,3 +1,4 @@
+import { stockUnitLabel } from './inventory.js'
 import { useState } from 'react'
 import { t } from './i18n'
 import './Notifications.css'
@@ -52,9 +53,9 @@ export default function Notifications({ alerts, read, onRead, onDismiss, onRepor
               <h3><label><input type="checkbox" checked={checked.includes(key)}
                 onChange={e => select(e.target.checked ? [...checked,key] : checked.filter(id => id !== key))}/>
                 <bdi>{dose ? dose.medicine : item.medicineName}</bdi></label></h3>
-              {dose ? <p>{labels[type]} · <bdi>{dose.date}</bdi> · {dose.quantity} <bdi>{dose.unit}</bdi></p>
+              {dose ? <p>{labels[type]} · <bdi>{dose.date}</bdi> · {dose.quantity} <bdi>{stockUnitLabel(dose.unit)}</bdi></p>
                 : type === 'renewal' ? <p>{t('תוקף המרשם')} · <bdi>{item.renewal.expiry}</bdi></p>
-                : <p>{t('במלאי:')} {item.stock.quantity} <bdi>{item.stockUnit}</bdi> {t('· סף התראה:')} {item.stock.threshold}</p>}
+                : <p>{t('במלאי:')} {item.stock.quantity} <bdi>{stockUnitLabel(item.stockUnit)}</bdi> {t('· סף התראה:')} {item.stock.threshold}</p>}
             </div>
             <button className="text-button read-action" onClick={() => onRead(read.has(key)
               ? [...read].filter(id => id !== key) : [...read, key])}>

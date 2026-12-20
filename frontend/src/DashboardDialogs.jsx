@@ -1,3 +1,4 @@
+import { stockUnitLabel } from './inventory.js'
 import AccountCheck from './AccountCheck'
 import { stockKey } from './inventory.js'
 import { t } from './i18n'
@@ -77,7 +78,7 @@ export function DoseDialog({ dose, item, available, onClose, onConfirm }) {
       <div className="dose-confirmation">
         <div>
           <strong><bdi>{dose.medicine}</bdi></strong>
-          <div>{t("כמות למנה:")} {dose.quantity} <bdi>{dose.unit}</bdi></div>
+          <div>{t("כמות למנה:")} {dose.quantity} <bdi>{stockUnitLabel(dose.unit)}</bdi></div>
         </div>
         <time dateTime={dose.time} dir="ltr">{dose.time}</time>
       </div>
@@ -100,7 +101,7 @@ export function DoseDialog({ dose, item, available, onClose, onConfirm }) {
       {!available ? <p role="alert">{t("המנה כבר אינה זמינה לדיווח. יש לחזור ללוח הנטילות.")}</p>
         : type === dose.type ? <p>{t("עריכת הטקסט אינה משנה את המלאי או את זמן הדיווח.")}</p>
         : manual ? <p className="stock-warning">{t("אין התאמה ודאית למלאי המקורי. יש לבדוק את הכמות ידנית לאחר התיקון.")}</p>
-        : type !== 'done' ? <p>{dose.deducted ? `${t("יוחזרו למלאי")} ${dose.deducted} ${dose.unit}.` : t("המלאי לא ישתנה.")}</p>
+        : type !== 'done' ? <p>{dose.deducted ? `${t("יוחזרו למלאי")} ${dose.deducted} ${stockUnitLabel(dose.unit)}.` : t("המלאי לא ישתנה.")}</p>
         : stock && stock.quantity < dose.quantity
           ? <p className="stock-warning">{t("המלאי הרשום קטן מכמות המנה. לאחר הדיווח המלאי יעמוד על אפס.")}</p>
           : <p>{stock ? t("הדיווח יישמר ביומן וכמות המנה תופחת מהמלאי.") : t("הדיווח יישמר ביומן הנטילות.")}</p>}
