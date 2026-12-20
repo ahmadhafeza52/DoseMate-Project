@@ -13,6 +13,13 @@ function openDatabase() {
 }
 
 export async function prescriptionFiles(account, treatmentId, changes = {}) {
+  // In temporary sessions keep attachments only for the lifetime of this dashboard.
+  if (account instanceof Map) {
+    const rows = (account.get(treatmentId) ?? []).filter(row => row.id !== changes.removeId)
+    for (const file of changes.additions ?? []) rows.unshift({file,id:crypto.randomUUID(),uploaded:Date.now()})
+    account.set(treatmentId, rows)
+    return rows
+  }
   const db = await openDatabase()
   try {
     return await new Promise((resolve, reject) => {

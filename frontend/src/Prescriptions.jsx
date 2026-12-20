@@ -2,7 +2,8 @@ import { t, locale } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { prescriptionFiles } from './prescriptionStore'
 
-const formats = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+import { localDate } from './dailyDoses'
+import PrescriptionPicker, { RenewalFields } from './PrescriptionPicker'
 
 function PreviewLink({ file }) {
   const link = useRef(null)
@@ -18,12 +19,14 @@ function PreviewLink({ file }) {
   )
 }
 
-export default function Prescriptions({ account, treatmentId }) {
+export default function Prescriptions({ account, treatment, save }) {
+  const { id:treatmentId, renewal } = treatment
+  const [expiry, setExpiry] = useState('')
+  const [open, setOpen] = useState(false)
   const [files, setFiles] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState(null)
-  const input = useRef(null)
   const [selected, select] = useState([])
   const picker = useRef(null)
   const dialog = useRef(null)
@@ -37,29 +40,34 @@ export default function Prescriptions({ account, treatmentId }) {
     return () => { active = false }
   }, [account, treatmentId])
 
-  async function changeFiles(changes) {
+  function upload(event) {
+    event.preventDefault()
+    if (!selected.length || busy) return
+    const advance = Number(new FormData(event.currentTarget).get('rxAdvance'))
+    const next = expiry ? {expiry, advance} : undefined
+    const changed = next?.expiry !== renewal?.expiry || next?.advance !== renewal?.advance
+    changeFiles({ additions:selected }, changed ? {...treatment, renewal:next} : null)
+  }
+
+  async function changeFiles(changes, updated) {
     setBusy(true)
     setError('')
     try {
-      setFiles(await prescriptionFiles(account, treatmentId, changes))
+      const rows = await prescriptionFiles(account, treatmentId, changes)
+      if (updated && save(updated) === false) {
+        for (const row of rows.filter(row => !files.some(file => file.id === row.id))) {
+          await prescriptionFiles(account,treatmentId,{removeId:row.id})
+        }
+        setError(t('השמירה נכשלה'))
+        return
+      }
+      setFiles(rows)
       if (changes.additions) picker.current.close()
     } catch {
       setError(t("עדכון המרשמים נכשל. בדקו את הרשאות האחסון ואת המקום הפנוי בדפדפן."))
     } finally {
       setBusy(false)
     }
-  }
-
-  function upload(event) {
-    const additions = Array.from(event.target.files)
-    event.target.value = ''
-    if (!additions.length) return
-    if (additions.some(file => !file.size || !formats.includes(file.type))) {
-      setError(t("לא נוספו קבצים. יש לבחור קובצי PDF, JPG, PNG או WebP שאינם ריקים."))
-      return
-    }
-    setError('')
-    select(additions)
   }
 
   return (
@@ -72,24 +80,28 @@ export default function Prescriptions({ account, treatmentId }) {
         {account && (
           <>
             <dialog className="dm-dialog" ref={picker} aria-label={t('העלאת מרשם')}
-              onCancel={e => { if (busy) e.preventDefault() }} onClose={() => { select([]); setError('') }}>
-              <form onSubmit={e => { e.preventDefault(); if (selected.length && !busy) changeFiles({ additions: selected }) }}>
+              onCancel={e => { if (busy) e.preventDefault() }} onClose={() => { setOpen(false); select([]); setError('') }}>
+              {open && <form onSubmit={upload}>
                 <h3>{t('העלאת מרשם')}</h3>
-                <input hidden multiple type="file" ref={input} accept={formats.join(',')} onChange={e => { select([]); upload(e) }} />
-                <button type="button" disabled={busy} className="text-button" onClick={() => input.current.click()}>{t('בחירת קובץ')} · PDF / JPG / PNG / WebP</button>
-                <bdi>{selected.map(file => file.name).join(', ')}</bdi>
+                <PrescriptionPicker files={selected} onChange={select} disabled={busy}/>
+                <fieldset className="rx-section" disabled={busy}>
+                  <legend>{t('תזכורת לחידוש מרשם')}</legend>
+                  <RenewalFields expiry={expiry} setExpiry={setExpiry} advance={renewal?.advance}
+                    min={expiry === renewal?.expiry ? undefined : localDate(new Date())}/>
+                  {renewal && <small>{t('שינוי התאריך יעדכן את התזכורת לטיפול. ניקוי התאריך יסיר אותה.')}</small>}
+                </fieldset>
                 {error && <p role="alert">{error}</p>}
                 <button className="add-treatment-button" disabled={!selected.length || busy}>{busy ? t('עדכון מרשמים…') : t('העלאת מרשם')}</button>
                 <button className="text-button" type="button" disabled={busy} onClick={() => picker.current.close()}>{t('ביטול')}</button>
-              </form>
+              </form>}
             </dialog>
             <button type="button" className="add-treatment-button" disabled={!files || busy}
-              onClick={() => { setError(''); picker.current.showModal() }}>{t("+ הוספת מרשם")}</button>
+              onClick={() => { setError(''); setExpiry(renewal?.expiry ?? ''); setOpen(true); picker.current.showModal() }}>{t("+ הוספת מרשם")}</button>
           </>
         )}
       </header>
       {error && <p role="alert">{error}</p>}
-      {account && <p>{t("הקבצים נשמרים בדפדפן זה בלבד, גם לאחר התנתקות.")}</p>}
+      {account && !(account instanceof Map) && <p>{t("הקבצים נשמרים בדפדפן זה בלבד, גם לאחר התנתקות.")}</p>}
       {account && !error && (busy || !files) && <p role="status">{t("עדכון מרשמים…")}</p>}
       {files?.length === 0 && !busy && <p>{t("אין מרשמים מצורפים לטיפול.")}</p>}
       {files?.map(item => (
@@ -110,7 +122,7 @@ export default function Prescriptions({ account, treatmentId }) {
       <dialog ref={dialog} className="status-dialog" aria-labelledby="delete-file-title"
         onClose={() => setPending(null)}>
         <h3 id="delete-file-title">{t("למחוק את המרשם?")}</h3>
-        <p>{t("העותק של")} <bdi>{pending?.file.name}</bdi> {t("יימחק מאחסון הדפדפן. הקובץ המקורי יישאר במכשיר.")}</p>
+        <p>{t("העותק של")} <bdi>{pending?.file.name}</bdi> {t("יימחק מאחסון הדפדפן. הקובץ המקורי יישאר במכשיר.")} </p>
         <form method="dialog" onSubmit={() => changeFiles({ removeId: pending.id })}>
           <button type="button" className="text-button" onClick={() => dialog.current.close()}>{t("ביטול")}</button>
           <button type="submit" className="add-treatment-button">{t("אישור מחיקה")}</button>

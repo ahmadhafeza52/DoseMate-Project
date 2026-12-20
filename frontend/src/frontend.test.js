@@ -330,3 +330,32 @@ test('Cognito config requires matching issuer and uses the public code flow', ()
   assert.throws(()=>authConfig({...env,VITE_COGNITO_ISSUER:'invalid'}))
   assert.throws(()=>authConfig({...env,VITE_COGNITO_CLIENT_ID:''}))
 })
+
+import { accountEndpoint, verifyAccount } from './accountApi.js'
+
+test('account API retains stage and passes only the signed-in ID token', async () => {
+  const base = 'https://unit.execute-api.us-east-1.amazonaws.com/dev/'
+  const payload = { sub:'user', iss:'issuer', aud:'client', token_use:'id', exp:Date.now()/1000+60 }
+  const input = { base, idToken:{payload,toString:()=>'test-token'}, userId:'user', issuer:'issuer', clientId:'client' }
+  const result = await verifyAccount(input, async (url, options) => {
+    assert.equal(url,base+'me')
+    assert.equal(options.method,'GET')
+    assert.deepEqual(options.headers,{Authorization:'test-token'})
+    assert.equal(options.redirect,'error')
+    assert.equal(options.credentials,'omit')
+    return Response.json({userId:'user'})
+  })
+  assert.equal(result,'verified')
+  assert.equal(await verifyAccount(input,async()=>Response.json({userId:'other'})),'mismatch')
+  assert.equal(await verifyAccount(input,async()=>Response.json({})),'invalid')
+  assert.equal(await verifyAccount(input,async()=>new Response(null,{status:401})),'HTTP 401')
+  assert.equal(await verifyAccount(input,async()=>{throw Error()}),'network')
+  assert.equal(accountEndpoint('http://unit.execute-api.us-east-1.amazonaws.com/dev'),null)
+  assert.equal(accountEndpoint(base+'?other=1'),null)
+  let sent = false
+  for (const change of [{sub:'other'},{iss:'other'},{aud:'other'},{exp:0},{token_use:'access'}]) {
+    const idToken = {payload:{...payload,...change}}
+    assert.equal(await verifyAccount({...input,idToken},()=>{sent=true}),'session')
+  }
+  assert.equal(sent,false)
+})

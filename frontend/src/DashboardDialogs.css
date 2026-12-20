@@ -106,3 +106,8 @@
 .account-dialog footer button { font-size: 15px; min-height: 42px; }
 .account-dialog .report-button:hover:enabled { background: #1d4ed8; }
 .account-dialog button:disabled { opacity: .55; cursor: default; }
+
+.account-check { display:grid; gap:6px; border-top:1px solid var(--line); padding-block-start:12px; overflow-wrap:anywhere }
+.account-check small {color:var(--muted)}
+.account-check button {justify-self:start}
+.account-check [role=status]:empty {display:none}

@@ -56,7 +56,7 @@ export function Renewal({ treatment, save }) {
     e.preventDefault()
     save({ ...treatment, renewal:{ expiry, advance } })
   }}>
-    <h3>{t('חידוש מרשם')}</h3>
+    <h3>{t('תזכורת לחידוש מרשם')}</h3>
     <p>{saved ? t('תוקף המרשם') + ' · ' + saved.expiry + ' · ' + saved.advance + ' ' + t('ימים מראש') : t('התזכורת תופיע במרכז ההתראות באתר.')}</p>
     <div className="dm-tools">
       <label>{t('תוקף המרשם')}<input type="date" required value={expiry} onChange={e => change(e.target.value)} /></label>

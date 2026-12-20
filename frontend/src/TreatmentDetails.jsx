@@ -23,10 +23,10 @@ function TreatmentDetails({ treatment, treatments, onBack, onCreate, onSave, onD
         duplicating={editing === 'copy'}
         treatment={editing === 'copy' ? copyPlan(treatment) : treatment}
         onCancel={() => setEditing(false)}
-        onSave={(updated) => {
-          if (editing === 'copy') onDuplicate(updated)
-          else onSave(updated)
-          setEditing(false)
+        onSave={async (updated, files) => {
+          const saved = editing === 'copy' ? await onDuplicate(updated, files) : onSave(updated)
+          if (saved !== false) setEditing(false)
+          return saved
         }}
       />
     )
@@ -116,7 +116,7 @@ function TreatmentDetails({ treatment, treatments, onBack, onCreate, onSave, onD
             </dialog>
           </div>
           {treatment.active && !expired && <Renewal key={treatment.renewal?.expiry + ':' + treatment.renewal?.advance} treatment={treatment} save={onSave} />}
-          <Prescriptions key={treatment.id} account={storageKey} treatmentId={treatment.id} />
+          <Prescriptions key={treatment.id} account={storageKey} treatment={treatment} save={onSave} />
         </>
       ) : (
         <div className="dashboard-panel">

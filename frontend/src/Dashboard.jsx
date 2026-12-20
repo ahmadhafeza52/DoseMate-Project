@@ -1,3 +1,5 @@
+import { useAccountCheck } from './useAccountCheck'
+import { prescriptionFiles } from './prescriptionStore'
 import { Directions, Frequency } from './Directions'
 import { useEffect, useState } from 'react'
 import { dailyDoses, localDate, recordDose, remindersFor } from './dailyDoses'
@@ -16,7 +18,7 @@ import { ProfileDialog, DoseDialog, LogoutDialog } from './DashboardDialogs'
 import CreateTreatment from './CreateTreatment'
 import TreatmentDetails from './TreatmentDetails'
 import TreatmentStatus from './TreatmentStatus'
-import Inventory from './Inventory.jsx'
+import Inventory, { StockEditor } from './Inventory.jsx'
 import { needsRestock, inventoryGroups, sharedInventory, stockKey, updateStock } from './inventory'
 import { archived, buildAlerts } from './activity'
 import AccountMenu from './AccountMenu'
@@ -41,6 +43,7 @@ const screenTitles = {
 }
 
 function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashboard', language, onLanguage }) {
+  const connection = useAccountCheck(user.id)
   const prefsKey = 'dosemate:prefs:' + user.id
   const [prefs, setPrefs] = useState(() => {
     let saved
@@ -61,6 +64,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
   const storageKey = import.meta.env.DEV && user?.id
     ? `dosemate:demo:v1:${user.id}`
     : null
+  const [fileAccount] = useState(() => storageKey || new Map())
   const [snapshot, setSnapshot] = useState(() => loadTreatments(storageKey))
   const { treatments, selectedId, storageError, reports = [] } = snapshot
   const [now, setNow] = useState(() => new Date())
@@ -98,7 +102,10 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
 
   function persist(next, feedback = '', undoable = true) {
     const storageError = !saveTreatments(storageKey, next)
-    if (storageError && !undoable) return false
+    if (storageError) {
+      setMessage(t('השמירה נכשלה'))
+      return false
+    }
     setSnapshot({ ...next, storageError })
     setMessage(storageError ? '' : feedback && undoable
       ? { previous:snapshot, ...(typeof feedback === 'string' ? { text:feedback } : feedback) }
@@ -119,7 +126,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     return persist({ ...snapshot, treatments: items, selectedId: id, reports: nextReports, lead: nextLead, readAlerts, dismissed }, feedback)
   }
   function saveStock(id, stock) {
-    commit(updateStock(treatments, id, stock),
+    return commit(updateStock(treatments, id, stock),
       selectedId, reports, lead, t("המלאי עודכן"))
   }
   function markRead(keys) {
@@ -177,6 +184,8 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     filter === 'all' || archived(item, today) === (filter === 'inactive')
   )
   const selectedTreatment = treatments.find(item => item.id === selectedId)
+  const [stockPrompt, setStockPrompt] = useState(null)
+  if (stockPrompt && screen !== 'treatment') setStockPrompt(null)
   const [returnPage, setReturnPage] = useState('dashboard')
 
   function openTreatment(id, items = treatments) {
@@ -185,12 +194,18 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     onNavigate?.('treatment')
   }
 
-  function createTreatment(values) {
+  async function createTreatment(values, files = []) {
     if (values.startDate !== localDate(new Date())) return false
     const id = crypto.randomUUID()
     const treatment = { ...values, id, active: true }
-    if (filter !== 'all') setFilter(archived(treatment, today) ? 'inactive' : 'active')
+    const added = files.length ? await prescriptionFiles(fileAccount,id,{additions:files}) : []
     const saved = commit(sharedInventory([...treatments, treatment]), id, reports, lead, t("הטיפול נוסף לרשימה"))
+    if (!saved) {
+      for (const row of added) await prescriptionFiles(fileAccount,id,{removeId:row.id})
+      return false
+    }
+    if (filter !== 'all') setFilter(archived(treatment, today) ? 'inactive' : 'active')
+    setStockPrompt(id)
     setReturnPage('dashboard')
     onNavigate?.('treatment')
     return saved
@@ -203,7 +218,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     if (filter !== 'all' && archived(selectedTreatment, today) !== archived(updated, today)) {
       setFilter(archived(updated, today) ? 'inactive' : 'active')
     }
-    commit(sharedInventory(treatments.map(item => item.id === updated.id ? updated : item)), updated.id, reports, lead, t("פרטי הטיפול עודכנו"))
+    return commit(sharedInventory(treatments.map(item => item.id === updated.id ? updated : item)), updated.id, reports, lead, t("פרטי הטיפול עודכנו"))
   }
 
   const menuScreen =
@@ -221,9 +236,9 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
 
   const menuItems = [
     { label: t("הטיפול שלי"), id: 'dashboard' },
-    { label: t("לוח שנה"), id: 'calendar' },
     { label: t("יומן נטילה"), id: 'journal' },
     { label: t("מלאי תרופות"), id: 'inventory' },
+    { label: t("לוח שנה"), id: 'calendar' },
     { label: t("היסטוריה ודוחות"), id: 'history' },
     { label: t('ארכיון טיפולים'), id: 'archive' },
     { label: t("התראות"), id: 'notifications' },
@@ -329,7 +344,22 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
           )}
         </div>
         {logoutOpen && <LogoutDialog onConfirm={onLogout} onClose={() => setLogoutOpen(false)} />}
-        {profileOpen && <ProfileDialog user={user} letter={avatarLetter}
+        {stockPrompt && selectedTreatment?.id === stockPrompt && (
+          <Dialog title={t(selectedTreatment.stock ? 'הוספת מלאי' : 'הגדרת מלאי')}
+            icon={<DashboardIcon name="inventory"/>} onClose={() => setStockPrompt(null)}>
+            <div className="quick-stock dm-box">
+              <strong><bdi>{selectedTreatment.medicineName}</bdi></strong>
+              {selectedTreatment.stock && <span>{t('במלאי:')} {selectedTreatment.stock.quantity} <bdi>{selectedTreatment.stockUnit}</bdi></span>}
+              <StockEditor item={selectedTreatment} adding={!!selectedTreatment.stock}
+                cancelLabel={t('אחר כך')} onCancel={() => setStockPrompt(null)}
+                onSave={stock => {
+                  if (!saveStock(stockPrompt, stock)) return false
+                  setStockPrompt(null)
+                }}/>
+            </div>
+          </Dialog>
+        )}
+        {profileOpen && <ProfileDialog user={user} connection={connection} letter={avatarLetter}
           photo={photo} onPhoto={savePhoto}
           onSave={onSaveProfile} onClose={() => setProfileOpen(false)} />}
         {reporting && <DoseDialog dose={reporting}
@@ -356,7 +386,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
             fromArchive={returnPage === 'archive'}
             expired={!!selectedTreatment?.endDate && selectedTreatment.endDate < today}
             treatments={treatments}
-            storageKey={storageKey}
+            storageKey={fileAccount}
             treatment={selectedTreatment}
             onSave={updateTreatment}
             onBack={() => onNavigate?.(returnPage)}

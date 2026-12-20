@@ -1,3 +1,4 @@
+import PrescriptionPicker, { RenewalFields } from './PrescriptionPicker'
 import { conflicts, suggestions } from './inventory.js'
 import { localDate } from './dailyDoses.js'
 import { cues } from './recurrence.js'
@@ -52,13 +53,18 @@ function CreateTreatment({ draftKey, ...props }) {
     } catch { notify('השמירה נכשלה') }
   }
   return <TreatmentForm key={version} {...props} treatment={props.treatment ?? draft}
-    capture={capture} status={status} clear={clear} onSave={props.onSave && (values => {
-      if (props.onSave(values) !== false && draftKey) clear()
+    capture={capture} status={status} clear={clear} onSave={props.onSave && (async (values, files) => {
+      const saved = await props.onSave(values, files)
+      if (saved !== false && draftKey) clear()
+      return saved
     })}/>
 }
 
 function TreatmentForm({ treatment, onCancel, onSave, treatments = [], duplicating = false, searchCatalog, capture, status, clear }) {
   const editing = treatment?.id != null && !duplicating
+  const [attachments, attach] = useState([])
+  const [expiry, setExpiry] = useState(treatment?.rxExpiry ?? '')
+  const [saving, setSaving] = useState(false)
   const cycle = editing ? treatment.cycle || 'weekly' : 'weekly'
   const [choice, highlight] = useState(-1)
   const useDays = cycle === 'weekly' || cycle === 'alternate'
@@ -96,9 +102,9 @@ function TreatmentForm({ treatment, onCancel, onSave, treatments = [], duplicati
     capture(form,{medicineName:value})
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    if (!onSave) return
+    if (!onSave || saving) return
     const data = new FormData(event.currentTarget)
     const selectedDays = data.getAll('weekdays')
     const times = data.getAll('doseTimes')
@@ -125,7 +131,14 @@ function TreatmentForm({ treatment, onCancel, onSave, treatments = [], duplicati
     if ((!editing || plan.active) && conflicts(treatments,plan,today)) {
       return setError(t('כבר קיימת מנה של אותה תרופה באותה שעה ובאותו יום. בדקו את הטיפול הקיים.'))
     }
-    onSave(plan)
+    if (!editing && expiry) plan.renewal = { expiry, advance:Number(data.get('rxAdvance')) }
+    setSaving(true)
+    setError('')
+    try {
+      if (await onSave(plan, attachments) === false) setError(t('השמירה נכשלה'))
+    } catch {
+      setError(t('עדכון המרשמים נכשל. בדקו את הרשאות האחסון ואת המקום הפנוי בדפדפן.'))
+    } finally { setSaving(false) }
   }
 
   function addTime(event) {
@@ -149,7 +162,7 @@ function TreatmentForm({ treatment, onCancel, onSave, treatments = [], duplicati
       <form className="treatment-form" onSubmit={handleSubmit} onChange={e => capture(e.currentTarget)}>
         {status && <div className="dm-tools draft-state">
           <span role="status">{t(status)}</span>
-          <button type="button" className="text-button" onClick={clear}>{t('מחיקת טיוטה')}</button>
+          <button type="button" className="text-button" disabled={saving} onClick={clear}>{t('מחיקת טיוטה')}</button>
         </div>}
         <p>{import.meta.env.DEV ? t('הנתונים נשמרים בדפדפן זה בלבד, גם לאחר התנתקות.') : t('השמירה זמנית. רענון הדף או יציאה מהחשבון ימחקו את השינויים.')}</p>
         {duplicating && <p>{t('בדקו את הימים והשעות לפני השמירה. דיווחים, מרשמים והערות אישיות אינם מועתקים.')}</p>}
@@ -295,17 +308,24 @@ function TreatmentForm({ treatment, onCancel, onSave, treatments = [], duplicati
           </div>
         </div>
 
+        {!editing && <fieldset className="form-group rx-section" disabled={saving}>
+          <legend>{t('מרשם (אופציונלי)')}</legend>
+          <PrescriptionPicker files={attachments} onChange={attach} disabled={saving}/>
+          <small>{t('הקבצים יצורפו בשמירת הטיפול ואינם נשמרים בטיוטה.')}</small>
+          <RenewalFields expiry={expiry} setExpiry={setExpiry} advance={treatment?.rxAdvance} min={today}/>
+        </fieldset>}
+
         {error && <p role="alert">{error}</p>}
         <div className="panel-header">
           <button
             type="submit"
             className="add-treatment-button"
-            disabled={!onSave}
+            disabled={!onSave || saving}
           >
-            {t("שמירת טיפול")}
+            {saving ? t("עדכון מרשמים…") : t("שמירת טיפול")}
           </button>
 
-          <button type="button" className="text-button" onClick={onCancel}>
+          <button type="button" className="text-button" disabled={saving} onClick={onCancel}>
             {t("ביטול")}
           </button>
 

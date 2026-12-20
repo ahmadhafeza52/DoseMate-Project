@@ -119,3 +119,29 @@
   .treatment-overview .add-treatment-button { width: 100%; }
   .treatment-details h2 { font-size: 21px; }
 }
+
+.rx-section { min-width:0; border:1px solid var(--line); border-radius:18px; padding:18px }
+.rx-section legend { font-weight:700; padding-inline:8px }
+.rx-picker { min-width:0; width:100% }
+.rx-picker input[hidden] { display:none }
+.rx-picker .rx-drop {
+  display:grid; width:100%; justify-items:center; gap:7px; cursor:pointer;
+  padding:20px 10px; color:var(--ink); background:var(--soft); border-radius:14px;
+  border:1.5px dashed #709fc0; font:inherit; transition:background .18s,border-color .18s;
+}
+.rx-drop > * {pointer-events:none}
+.rx-drop svg {color:var(--accent)}
+.rx-picker .rx-drop:is(:hover,[data-drag=true]) {background:#14b8a617;border-color:#0d9488}
+.rx-file {display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.rx-file bdi {overflow-wrap:anywhere}
+.rx-file button {flex-shrink:0}
+.rx-section .rx-dates {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr)); gap:14px; margin-block:14px}
+.rx-dates label {display:grid; gap:6px; min-width:0}
+.rx-dates :is(input,select) {box-sizing:border-box;min-width:0;width:100%;font:inherit;padding:10px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+.rx-dates select:disabled {opacity:.55}
+.rx-section small {color:var(--muted);line-height:1.6}
+
+.prescription-panel .dm-dialog { width:min(540px,94vw); max-height:90dvh; overflow:auto }
+.prescription-panel .dm-dialog .rx-section {text-align:start; margin:0; padding:12px}
+.prescription-panel .dm-dialog .rx-dates {margin:0 0 8px}
+.prescription-panel .dm-dialog button {margin-inline-start:0}

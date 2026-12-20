@@ -5,7 +5,7 @@ import './Inventory.css'
 
 const labels = { unknown: 'טרם הוגדר', empty: 'אזל המלאי', low: 'מלאי נמוך', ok: 'תקין' }
 
-export function StockEditor({ item, adding, onSave, onCancel }) {
+export function StockEditor({ item, adding, onSave, onCancel, cancelLabel = t("ביטול") }) {
   const [error, setError] = useState('')
   function submit(event) {
     event.preventDefault()
@@ -17,7 +17,9 @@ export function StockEditor({ item, adding, onSave, onCancel }) {
       return
     }
     const version = adding || quantity === item.stock?.quantity ? item.stock?.version : crypto.randomUUID()
-    onSave({ quantity, threshold: Number(data.get('threshold')), version })
+    if (onSave({ quantity, threshold: Number(data.get('threshold')), version }) === false) {
+      setError(t('השמירה נכשלה'))
+    }
   }
 
   return (
@@ -34,7 +36,7 @@ export function StockEditor({ item, adding, onSave, onCancel }) {
       </label>
       <div>
         <button className="add-treatment-button" type="submit">{t("שמירה")}</button>
-        <button className="text-button" type="button" onClick={onCancel}>{t("ביטול")}</button>
+        <button className="text-button" type="button" onClick={onCancel}>{cancelLabel}</button>
       </div>
       {error && <p role="alert">{error}</p>}
     </form>

@@ -5,7 +5,7 @@ import './Notifications.css'
 export default function Notifications({ alerts, read, onRead, onDismiss, onReport, onInventory, onDetails, lead, onLead }) {
   const [filter, setFilter] = useState('all')
   const [category, setCategory] = useState('all')
-  const labels = { pending: t('טרם דווח'), reminder: t('תזכורות לפני נטילה'), stock: t('התראות מלאי'), renewal:t('חידוש מרשם') }
+  const labels = { pending: t('טרם דווח'), reminder: t('תזכורות לפני נטילה'), stock: t('התראות מלאי'), renewal:t('תזכורת לחידוש מרשם') }
   const visible = alerts.filter(({ type, key }) =>
     (category === 'all' || category === type) && (filter === 'all' || read.has(key) === (filter === 'read')))
   const [checked, select] = useState([])
@@ -44,7 +44,7 @@ export default function Notifications({ alerts, read, onRead, onDismiss, onRepor
         {visible.map(({ key, type, dose, item, expired }) => (
           <article className="notification-row" key={key} data-unread={!read.has(key)}>
             {dose ? <time className="notice-time" dir="ltr">{dose.time}</time> :
-              type === 'renewal' ? <span className="notice-time">{t(expired ? 'פג תוקף' : 'חידוש מרשם')}</span> :
+              type === 'renewal' ? <span className="notice-time">{t(expired ? 'פג תוקף' : 'תזכורת לחידוש מרשם')}</span> :
               <span className={item.stock.quantity ? 'stock-badge low' : 'stock-badge empty'}>
                 {item.stock.quantity ? t('מלאי נמוך') : t('אזל המלאי')}
               </span>}

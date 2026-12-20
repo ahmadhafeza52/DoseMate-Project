@@ -1,3 +1,4 @@
+import AccountCheck from './AccountCheck'
 import { stockKey } from './inventory.js'
 import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
@@ -115,7 +116,7 @@ export function DoseDialog({ dose, item, available, onClose, onConfirm }) {
   )
 }
 
-export function ProfileDialog({ user, letter, onSave, onClose, photo, onPhoto }) {
+export function ProfileDialog({ connection, user, letter, onSave, onClose, photo, onPhoto }) {
   const [name, setName] = useState(user.name || '')
   const [preview, setPreview] = useState(photo)
   const [status, setStatus] = useState('')
@@ -170,6 +171,7 @@ export function ProfileDialog({ user, letter, onSave, onClose, photo, onPhoto })
           <input type="file" accept="image/png,image/jpeg,image/webp" onChange={choosePhoto} disabled={busy} />
         </label>
         <p>{t("JPG, PNG או WebP עד 5MB. התמונה נשמרת בדפדפן זה בלבד.")}</p>
+        <AccountCheck connection={connection}/>
         {preview && <button className="text-button" type="button" disabled={busy}
           onClick={() => { setPreview(''); setStatus('') }}>{t("הסרת תמונה")}</button>}
         {status === 'loading' && <p role="status">{t("מכין תצוגה מקדימה…")}</p>}
