@@ -1,7 +1,7 @@
 import { Directions, Frequency } from './Directions'
 import { useEffect, useState } from 'react'
 import { dailyDoses, localDate, recordDose, remindersFor } from './dailyDoses'
-import { cleanSnapshot, loadTreatments, saveTreatments } from './treatmentStorage'
+import { loadTreatments, saveTreatments } from './treatmentStorage'
 import Journal from './Journal'
 import Calendar, { Timeline } from './Calendar'
 import { Search, LanguagePicker } from './Workspace'
@@ -12,7 +12,7 @@ import { readAvatar } from './avatar'
 import './Features.css'
 import History from './History'
 import Notifications from './Notifications'
-import { Dialog, ProfileDialog, DoseDialog, LogoutDialog } from './DashboardDialogs'
+import { ProfileDialog, DoseDialog, LogoutDialog } from './DashboardDialogs'
 import CreateTreatment from './CreateTreatment'
 import TreatmentDetails from './TreatmentDetails'
 import TreatmentStatus from './TreatmentStatus'
@@ -25,7 +25,6 @@ import { Archive } from './Support'
 import './Activity.css'
 import { Island } from './Highlights.jsx'
 import { nextDoses, renewals } from './highlights.js'
-import { Backup } from './Personal'
 import './Personal.css'
 import QuickActions, { Count } from './QuickActions'
 
@@ -127,7 +126,6 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     const selected = new Set(keys)
     persist({ ...snapshot, readAlerts: alerts.filter(alert => selected.has(alert.key)).map(alert => alert.key) })
   }
-  const [backupOpen, showBackup] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
   function toggleTheme(event) {
@@ -298,7 +296,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
             <Search key={screen} treatments={treatments}
               pages={[...menuItems, { id: 'create-treatment', label: t(screenTitles['create-treatment']) }]}
               onNavigate={onNavigate} onDetails={openTreatment} onOpen={() => setMenuOpen(false)} />
-            {screen === 'dashboard' && <LanguagePicker compact onLanguage={onLanguage}/>}
+            <LanguagePicker compact onLanguage={onLanguage}/>
             <button className="header-bell" type="button" aria-label={t('התראות') + ' · ' + t('לא נקראו') + ' ' + notificationCount}
               onClick={() => { setMenuOpen(false); onNavigate('notifications') }}>
               <DashboardIcon name="notifications" />
@@ -309,7 +307,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
               <DashboardIcon name={dark ? 'sun' : 'moon'} />
             </button>
             <AccountMenu key={`account-${screen}`} photo={photo} letter={avatarLetter}
-              onEdit={() => setProfileOpen(true)} onBackup={() => showBackup(true)}
+              onEdit={() => setProfileOpen(true)}
               onLogout={() => setLogoutOpen(true)} />
           </div>
         </header>
@@ -331,14 +329,6 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
           )}
         </div>
         {logoutOpen && <LogoutDialog onConfirm={onLogout} onClose={() => setLogoutOpen(false)} />}
-        {backupOpen && <Dialog title={t('גיבוי מוצפן')} onClose={() => showBackup(false)}>
-          <Backup snapshot={snapshot} restore={data => {
-            if (!persist(cleanSnapshot(data),t('הגיבוי שוחזר'),false)) return false
-            showBackup(false)
-            onNavigate('dashboard')
-            return true
-          }}/>
-        </Dialog>}
         {profileOpen && <ProfileDialog user={user} letter={avatarLetter}
           photo={photo} onPhoto={savePhoto}
           onSave={onSaveProfile} onClose={() => setProfileOpen(false)} />}

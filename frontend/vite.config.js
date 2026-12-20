@@ -5,5 +5,5 @@ import { authConfig } from './src/authConfig.js'
 // https://vite.dev/config/
 export default defineConfig(({mode}) => {
   authConfig(loadEnv(mode, '.', 'VITE_COGNITO_'))
-  return { plugins:[react()], server:{ port:5173, strictPort:true } }
+  return { plugins:[react()], optimizeDeps:{include:['pdf-lib']}, server:{ port:5173, strictPort:true } }
 })

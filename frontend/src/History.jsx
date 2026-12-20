@@ -1,18 +1,15 @@
 import { t, locale } from './i18n'
 import { useState } from 'react'
 import { summarizeReports, adherence } from './reportSummary'
-import { downloadReport } from './reportExport'
 import Trends from './Trends'
-import { Heatmap } from './Progress'
 import './History.css'
 import ReportPdf from './ReportPdf'
 import { historyRows } from './reportSummary'
 
 const initialFilters = { from: '', to: '', medicine: '' }
 
-export default function History({ reports, treatments, now, readOnly }) {
+export default function History({ reports, treatments, now }) {
   const clock = new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' })
-  const [exportError, setExportError] = useState(false)
   const [filters, setFilters] = useState(initialFilters)
   const { from, to, medicine } = filters
   const invalid = from && to && from > to
@@ -28,7 +25,13 @@ export default function History({ reports, treatments, now, readOnly }) {
   return (
     <section className="history" aria-label={t("דוח נטילות")}>
       <div className="dashboard-panel">
-        <h2>{t("דוח נטילות")}</h2>
+        <div className="panel-header">
+          <h2>{t("דוח נטילות")}</h2>
+          <div className="export-actions">
+            <ReportPdf key={JSON.stringify([filters,locale()])} rows={invalid ? [] : detail.rows}
+              range={[from || t('מתחילת התוכנית'), to || t('היום'), medicine || t('כל התרופות')].join('  ·  ')} />
+          </div>
+        </div>
         <p>{t("נטילות ודילוגים לפי תאריך המנה המתוכנן, כולל שני קצוות הטווח.")}</p>
         <p className="print-only">{from || t("מתחילת התוכנית")} {t("עד")} {to || t("היום")} · {medicine || t("כל התרופות")}</p>
         <div className="history-filters">
@@ -51,7 +54,6 @@ export default function History({ reports, treatments, now, readOnly }) {
         {invalid && <p role="alert">{t("תאריך ההתחלה חייב להיות לפני תאריך הסיום או זהה לו.")}</p>}
       </div>
       {!invalid && <Trends treatments={treatments} reports={reports} now={now} medicine={medicine} />}
-      {!invalid && <Heatmap treatments={treatments} reports={reports} now={now} medicine={medicine} />}
       {!invalid && stats.due > 0 && <section className="dashboard-panel adherence">
         <h2>{t("עמידה בטיפול · אומדן")} {stats.percent}%</h2>
         <progress value={stats.taken} max={stats.due} aria-label={t("מנות שדווחו כנלקחות")} />
@@ -65,22 +67,6 @@ export default function History({ reports, treatments, now, readOnly }) {
         </p>
       ) : (
         <>
-          <div className="export-actions">
-            <ReportPdf key={JSON.stringify([filters, detail.rows.length, rows.length])} rows={detail.rows}
-              range={[from || t('מתחילת התוכנית'), to || t('היום'), medicine].join('  ·  ')} />
-            {!readOnly && <>
-            <button className="add-treatment-button" onClick={() => window.print()}>{t("הדפסה או שמירה כ־PDF")}</button>
-            <button className="text-button" onClick={() => {
-              try {
-                downloadReport(rows, stats)
-                setExportError(false)
-              } catch {
-                setExportError(true)
-              }
-            }}>{t("ייצוא ל־Excel")}</button>
-            {exportError && <p role="alert">{t("יצירת הקובץ נכשלה. נסו שוב.")}</p>}
-            </>}
-          </div>
           <div className="summary-cards" aria-live="polite">
             <div className="summary-card">{t("מנות שדווחו")}<strong>{rows.length}</strong></div>
             <div className="summary-card">{t("ימים עם דיווחים")}<strong>{days}</strong></div>

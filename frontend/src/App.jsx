@@ -88,8 +88,8 @@ function App() {
             return
           }
           const attributes = await fetchUserAttributes().catch(() => ({}))
-          if (attributes.sub && attributes.sub !== payload.sub) return clearUser()
           if (!active || current !== revision) return
+          if (attributes.sub && attributes.sub !== payload.sub) return clearUser()
           const fullName = [attributes.given_name || payload.given_name, attributes.family_name || payload.family_name]
             .filter(Boolean)
             .join(' ')
@@ -155,16 +155,12 @@ function App() {
     }
   }, [])
 
-  const handleNavigate = (nextScreen) => {
-  if (!supportedScreens.includes(nextScreen)) return
-
-  setScreen(nextScreen)
-
-  const nextHash = `#${nextScreen}`
-  if (window.location.hash !== nextHash) {
-    window.location.hash = nextHash
+  const handleNavigate = nextScreen => {
+    if (!supportedScreens.includes(nextScreen)) return
+    setScreen(nextScreen)
+    const nextHash = '#' + nextScreen
+    if (window.location.hash !== nextHash) window.location.hash = nextHash
   }
-}
 
   const handleLogin = async () => {
     try {

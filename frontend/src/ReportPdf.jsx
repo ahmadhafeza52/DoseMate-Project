@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { direction, locale, t } from './i18n'
 
 async function createPdf(rows, range) {
@@ -36,7 +36,7 @@ async function createPdf(rows, range) {
     rows.slice(start,start+20).forEach((row,i) => cells([
       row.date,row.medicine,row.quantity+' '+row.unit,row.time,
       row.reportedAt ? new Date(row.reportedAt).toLocaleString(locale(),{dateStyle:'short',timeStyle:'short'}) : '—',
-      t(row.status),
+      [t(row.status), row.reason].filter(Boolean).join(' · '),
     ],i+1))
     ctx.fillText(String(start/20+1),595,1635)
     const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',0.95))
@@ -48,24 +48,26 @@ async function createPdf(rows, range) {
 
 export default function ReportPdf({ rows, range }) {
   const [state, set] = useState('')
-  const [blob, save] = useState(null)
-  useEffect(() => {
-    if (!blob) return
-    const url = URL.createObjectURL(blob)
-    const timer = setTimeout(() => { save(null); set('') },120000)
-    Promise.resolve().then(() => set(url))
-    return () => { clearTimeout(timer); URL.revokeObjectURL(url) }
-  }, [blob])
-  async function prepare() {
+  async function download() {
     set('busy')
-    try { save(await createPdf(rows,range)) }
-    catch { set('error') }
+    try {
+      const url = URL.createObjectURL(await createPdf(rows, range))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'DoseMate.pdf'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+      set('')
+    } catch {
+      set('error')
+    }
   }
   return <div className="dm-tools" aria-live="polite">
-    {state.startsWith('blob:') ? <a className="add-treatment-button" href={state} download="DoseMate.pdf">{t('הדוח מוכן · הורדת PDF למשך שתי דקות')}</a> :
-      <button className="add-treatment-button" disabled={state === 'busy'} onClick={prepare}>
-        {state === 'busy' ? t('הדוח בהכנה…') : t('ייצוא PDF')}
-      </button>}
+    <button type="button" className="add-treatment-button" disabled={!rows.length || state === 'busy'} onClick={download}>
+      {state === 'busy' ? t('הדוח בהכנה…') : t('הורדת דוח PDF')}
+    </button>
     {state === 'error' && <span role="alert">{t('יצירת הקובץ נכשלה. נסו שוב.')}</span>}
   </div>
 }

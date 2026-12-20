@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { exampleTreatment } from './exampleTreatment.js'
+import { exampleTreatment } from '../test/exampleTreatment.js'
 import { rolesFor } from './adminModel.js'
 import { withTimeMarker } from './dailyDoses.js'
 
@@ -273,4 +273,60 @@ test('saved reports and preferences are isolated by account', t => {
   assert.equal(loadTreatments('demo').reports[0].reason, 'demo')
   assert.equal(loadTreatments('demo').lead, 0)
   assert.deepEqual(loadTreatments('other').treatments, [])
+})
+
+import { conflicts, inventoryGroups, sharedInventory, suggestions, updateStock, weekDemand } from './inventory.js'
+import { authConfig } from './authConfig.js'
+import { cleanSnapshot } from './treatmentStorage.js'
+
+test('shared stock survives serialization, dose correction, and restocking without multiplying quantities', () => {
+  const extra = {...exampleTreatment,id:'second',doseTimes:['09:00'],stock:{quantity:3,threshold:2,version:'second'}}
+  const shared = sharedInventory([...items,extra])
+  const restored = sharedInventory(JSON.parse(JSON.stringify(shared)))
+  assert.deepEqual(restored.map(p=>p.stock.quantity),[3.5,3.5])
+  const groups = inventoryGroups(restored,morning.date)
+  assert.equal(groups.length,1)
+  assert.equal(weekDemand(groups[0],[],morning.date),9)
+  const result = recordDose(restored,[],morning.id,now)
+  assert.deepEqual(result.treatments.map(p=>p.stock.quantity),[2.5,2.5])
+  assert.equal(weekDemand(groups[0],result.reports,morning.date),8)
+  const reverted = recordDose(result.treatments,result.reports,morning.id,now,'undo','',true)
+  assert.deepEqual(reverted.treatments.map(p=>p.stock.quantity),[3.5,3.5])
+  const stock={quantity:8,threshold:2,version:'replacement'}
+  assert.ok(updateStock(restored,'second',stock).every(p=>p.stock===stock))
+})
+
+test('same medicine keeps distinct units and prevents duplicate schedules', () => {
+  const extra = {...exampleTreatment,id:'second',medicineName:' '+exampleTreatment.medicineName+' '}
+  assert.ok(conflicts(items,extra,morning.date))
+  assert.ok(!conflicts(items,{...extra,doseTimes:['09:00']},morning.date))
+  assert.ok(!conflicts(items,{...extra,weekdays:['ב׳']},morning.date))
+  const different = {...extra,stockUnit:'ml'}
+  assert.ok(!conflicts(items,different,morning.date))
+  assert.equal(inventoryGroups([...items,different],morning.date).length,2)
+  assert.deepEqual(suggestions([...items,extra],exampleTreatment.medicineName.slice(0,3)),[exampleTreatment.medicineName])
+  assert.deepEqual(suggestions([], 'a'),[])
+})
+
+test('retired sample records are excluded when loading or restoring', () => {
+  const state=cleanSnapshot({...taken,selectedId:exampleTreatment.id})
+  assert.deepEqual(state.treatments,[])
+  assert.deepEqual(state.reports,[])
+  assert.equal(state.selectedId,null)
+})
+
+test('Cognito config requires matching issuer and uses the public code flow', () => {
+  const env = {
+    VITE_COGNITO_REGION:'us-east-1', VITE_COGNITO_USER_POOL_ID:'us-east-1_unit',
+    VITE_COGNITO_ISSUER:'https://cognito-idp.us-east-1.amazonaws.com/us-east-1_unit',
+    VITE_COGNITO_CLIENT_ID:'unit', VITE_COGNITO_DOMAIN:'https://auth.example.org',
+    VITE_COGNITO_SCOPES:'openid email', VITE_COGNITO_CALLBACK_URL:'http://localhost:5173/',
+    VITE_COGNITO_LOGOUT_URL:'http://localhost:5173/'
+  }
+  const {oauth} = authConfig(env).Auth.Cognito.loginWith
+  assert.equal(oauth.domain,'auth.example.org')
+  assert.equal(oauth.responseType,'code')
+  assert.deepEqual(oauth.scopes,['openid','email'])
+  assert.throws(()=>authConfig({...env,VITE_COGNITO_ISSUER:'invalid'}))
+  assert.throws(()=>authConfig({...env,VITE_COGNITO_CLIENT_ID:''}))
 })

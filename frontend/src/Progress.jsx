@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { comparePeriods, progress, streak, yearActivity } from './activity'
+import { comparePeriods, progress, streak } from './activity'
 import { locale, t } from './i18n'
 import { Count } from './QuickActions'
-import { localDate } from './dailyDoses'
 
 export function Welcome({ user, now, treatments, reports, doses, children }) {
   const hour = now.getHours()
@@ -58,76 +56,6 @@ export function Comparison({ treatments, reports, now, medicine, monthly }) {
       ))}
       <p role="status">{delta === null ? t('אין מספיק נתונים להשוואה') :
         <>{t('שינוי לעומת התקופה הקודמת ·')} <bdi dir="ltr">{delta > 0 ? '+' : ''}{delta}</bdi> {t('נקודות אחוז')}</>}</p>
-    </section>
-  )
-}
-
-const levels = ['ללא מנות לחישוב', 'ללא נטילות מדווחות', 'דיווח חלקי', 'כל המנות נלקחו']
-
-export function Heatmap({ treatments, reports, now, medicine }) {
-  const [selected, setSelected] = useState(null)
-  const [offset, setOffset] = useState(0)
-  const year = now.getFullYear() + offset
-  const days = useMemo(() => yearActivity(year, treatments, reports, now, medicine),
-    [year, treatments, reports, now, medicine])
-  const day = days.find(row => row.key === selected) ?? days.find(row => row.key === localDate(now)) ?? days.at(-1)
-  const scroll = useRef(null)
-  const language = locale()
-  useEffect(() => {
-    const box = scroll.current
-    const reveal = () => {
-      const cell = box.querySelector('[aria-pressed=true]').getBoundingClientRect()
-      const bounds = box.getBoundingClientRect()
-      if (cell.left < bounds.left + 5 || cell.right > bounds.right - 5) {
-        box.scrollBy({ left: cell.left - bounds.left - bounds.width / 2 })
-      }
-    }
-    reveal()
-    const observer = new ResizeObserver(reveal)
-    observer.observe(box)
-    return () => observer.disconnect()
-  }, [day.key, language])
-  const fmt = new Intl.DateTimeFormat(locale(), { month: 'short' })
-  const detail = row => row.total ? row.taken + '/' + row.total + ' · ' + row.percent + '%' : t(levels[0])
-  return (
-    <section className="dashboard-panel heatmap">
-      <header className="panel-header">
-        <h2>{t('מפת חום שנתית')}</h2>
-        <div>
-          <button className="text-button" onClick={() => setOffset(offset - 1)}>{t('שנה קודמת')}</button>
-          <strong>{year}</strong>
-          <button className="text-button" disabled={!offset} onClick={() => setOffset(offset + 1)}>{t('שנה הבאה')}</button>
-        </div>
-      </header>
-      <p>{t('לפי התרופה שנבחרה והשנה המוצגת, על בסיס התוכניות הפעילות ודיווחי העבר.')}</p>
-      <div className="heat-legend">
-        {levels.map((label, level) => <span key={label}><i data-level={level} />{t(label)}</span>)}
-      </div>
-      <div className="heat-scroll" ref={scroll}>
-        <div className="heat-grid">
-          {days.map(({ key, day: date, total, taken, percent }, index) => (
-            <button type="button" key={key} tabIndex={day.key === key ? 0 : -1}
-              style={index === 0 ? { gridRowStart: date.getDay() + 1 } : undefined}
-              aria-pressed={day.key === key}
-              data-level={!total ? 0 : !taken ? 1 : taken === total ? 3 : 2}
-              title={key + ' · ' + detail({ total, taken, percent })}
-              aria-label={fmt.format(date) + ' · ' + key + ' · ' + detail({ total, taken, percent })}
-              onClick={() => setSelected(key)}
-              onKeyDown={event => {
-                const sign = locale() === 'en' ? 1 : -1
-                const jump = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7 * sign, ArrowRight: 7 * sign }[event.key]
-                if (!jump) return
-                event.preventDefault()
-                if (!days[index + jump]) return
-                setSelected(days[index + jump].key)
-                event.currentTarget.parentElement.children[index + jump].focus()
-              }}>
-              {date.getDate() <= 7 && date.getDay() === 0 && <span aria-hidden="true">{fmt.format(date)}</span>}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p aria-live="polite"><strong>{day.day.toLocaleDateString(locale(), { dateStyle: 'long' })}</strong> · <bdi>{detail(day)}</bdi></p>
     </section>
   )
 }
