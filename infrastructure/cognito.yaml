@@ -1,0 +1,106 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: DoseMate Authentication Infrastructure
+
+Parameters:
+  FrontendURL:
+    Type: String
+    Default: http://localhost:5173/
+
+Resources:
+  DoseMateUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: DoseMate-UserPool
+      UserPoolTier: ESSENTIALS
+
+      UsernameAttributes:
+        - email
+
+      AutoVerifiedAttributes:
+        - email
+
+      UsernameConfiguration:
+        CaseSensitive: false
+
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+
+      DeletionProtection: INACTIVE
+
+  DoseMateAppClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: DoseMate-Frontend
+      UserPoolId: !Ref DoseMateUserPool
+      GenerateSecret: false
+
+      AllowedOAuthFlowsUserPoolClient: true
+
+      AllowedOAuthFlows:
+        - code
+
+      AllowedOAuthScopes:
+        - openid
+        - email
+        - profile
+        - phone
+        - aws.cognito.signin.user.admin
+
+      SupportedIdentityProviders:
+        - COGNITO
+
+      CallbackURLs:
+        - !Ref FrontendURL
+
+      LogoutURLs:
+        - !Ref FrontendURL
+
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+
+  DoseMateDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref DoseMateUserPool
+      Domain: !Sub 'dosemate-${AWS::AccountId}-${AWS::Region}'
+      ManagedLoginVersion: 2
+
+  DoseMateLoginBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Properties:
+      UserPoolId: !Ref DoseMateUserPool
+      ClientId: !Ref DoseMateAppClient
+      UseCognitoProvidedValues: true
+
+  AdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: Admin
+      UserPoolId: !Ref DoseMateUserPool
+      Description: DoseMate administrators
+
+Outputs:
+  UserPoolId:
+    Value: !Ref DoseMateUserPool
+
+  ClientId:
+    Value: !Ref DoseMateAppClient
+
+  CognitoDomain:
+    Value: !Sub 'https://${DoseMateDomain}.auth.${AWS::Region}.amazoncognito.com'
+
+  CognitoIssuer:
+    Value: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${DoseMateUserPool}'
