@@ -1,0 +1,55 @@
+
+.verification-card {
+  direction: rtl;
+  text-align: right;
+}
+
+.verification-description {
+  color: #64748b;
+  margin-top: 25px;
+  line-height: 1.7;
+}
+
+.verification-email {
+  font-weight: 600;
+  color: #263b50;
+  margin-bottom: 30px;
+}
+
+.verification-card .auth-field {
+  margin-bottom: 25px;
+}
+
+.verification-card button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+
+.verification-card .verification-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 46px;
+  padding: 12px 14px;
+  border: 1px solid #dce2e8;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 14px;
+  outline: none;
+  text-align: left;
+}
+
+.verification-card .verification-input:focus {
+  border-color: #2563eb;
+}
+
+.verification-card .primary-button {
+  width: 100%;
+  height: 46px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}

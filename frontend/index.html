@@ -1,13 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/dose.svg" />
+    <link rel="stylesheet" href="/src/Finish.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>DoseMate | ניהול טיפולים</title>
   </head>
   <body>
+    <script>
+      try {
+        if (localStorage.getItem('dosemate:theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+      } catch {}
+    </script>
     <div id="root"></div>
+    <div class="dm-load" aria-hidden="true">
+      <div class="load-orbit"><img src="/dose.svg" alt=""></div>
+      <strong dir="ltr">Dose<span>Mate</span></strong>
+      <i aria-hidden="true"></i>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

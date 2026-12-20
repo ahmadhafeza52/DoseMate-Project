@@ -1,0 +1,111 @@
+
+.registration-card {
+  direction: rtl;
+  width: 100%;
+  max-width: 355px;
+  min-height: 510px;
+  padding: 30px 24px;
+  background: #ffffff;
+  border: 1px solid #d5d9dc;
+  border-radius: 48px;
+  position: relative;
+  box-sizing: border-box;
+  color: #183b45;
+}
+
+.registration-card .auth-id {
+  position: absolute;
+  top: 28px;
+  left: 24px;
+  color: #267d79;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.registration-card h2 {
+  color: #267d79;
+  font-size: 23px;
+  font-weight: 700;
+  margin: 0 0 38px;
+  text-align: right;
+}
+
+.registration-card .auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 25px;
+}
+
+.registration-card .auth-field label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #53646b;
+}
+
+.registration-card .auth-field input {
+  width: 100%;
+  height: 43px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid #d5dadd;
+  border-radius: 5px;
+  background: #fff;
+  color: #263b45;
+  font-size: 14px;
+  text-align: right;
+  outline: none;
+}
+
+.registration-card .auth-field input:focus {
+  border-color: #267d79;
+}
+
+.registration-card form > button {
+  width: 100%;
+  min-height: 43px;
+  margin-top: 8px;
+  border: 1px solid #d5dadd;
+  border-radius: 7px;
+  background: #e9f3f2;
+  color: #263b45;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.registration-card form > .secondary-button {
+  margin-top: 15px;
+  background: #ffffff;
+}
+
+.registration-card form > button:hover {
+  filter: brightness(0.97);
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  padding-left: 65px;
+}
+
+.password-toggle {
+  position: absolute;
+  left: 12px;
+  background: transparent;
+  border: none;
+  color: #287f91;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px;
+}
+
+.password-toggle:hover {
+  color: #175866;
+}

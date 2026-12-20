@@ -1,0 +1,120 @@
+.skip-to-content { position: fixed; inset: 10px 10px auto auto; z-index: 10; background: white; padding: 12px; }
+.skip-to-content:not(:focus) { transform: translateY(-180%); }
+.app-container .screen-id { color: #52677f; }
+.app-container .brand-description { color: #465d75; }
+.dashboard .dose-status.done { color: #166534; }
+.dashboard .summary-icon { pointer-events: none; }
+.dashboard :is(.user-avatar, .header-bell, .menu-toggle):focus-visible { outline-offset: 4px; }
+.user-avatar:has(img) { padding: 0; }
+.user-avatar img, .dialog-icon img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.dialog-icon:has(img) { width: 64px; height: 64px; }
+.account-dialog footer { flex-wrap: wrap; }
+.outcome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  margin: 18px 0 0;
+  border: 0;
+  min-width: 0;
+}
+.account-dialog .outcome label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  border: 1px solid #adbed5;
+  border-radius: 10px;
+  padding: 9px;
+  cursor: pointer;
+}
+.outcome label:has(:checked) { background: #eaf2ff; color: #194fbd; border-color: #2463d7; }
+.account-dialog .outcome input { margin: 0; width: 17px; height: 17px; accent-color: #215cd4; }
+.dashboard .dose-status.skipped { background: #f3ecff; color: #603694; }
+.dashboard .dose-status.upcoming { color: #194fbd; }
+.dashboard .dose-table td { overflow-wrap: anywhere; }
+.dashboard .dose-table button { min-height: 40px; }
+.catalog-results, .export-actions, .reminder-settings label, .journal-filter {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.catalog-results { padding: 12px; background: #f3f7fc; border-radius: 10px; }
+.catalog-results button { overflow-wrap: anywhere; max-width: 100%; }
+.export-actions { margin: 0 0 18px; }
+.adherence progress { width: 100%; accent-color: #087569; }
+.reminder-settings select, .journal-filter input {
+  min-height: 44px;
+  border: 1px solid #a3b7ce;
+  border-radius: 9px;
+  padding: 8px;
+  font: inherit;
+  max-width: 100%;
+  color: #183c5a;
+  background: white;
+}
+.reminder-banner {
+  width: 100%;
+  background: #e2efff;
+  color: #174e9b;
+  border: 1px solid #a8caff;
+  text-align: start;
+  padding: 14px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.feedback:not(:empty) {
+  position: fixed;
+  inset: auto 50% 22px auto;
+  transform: translateX(50%);
+  z-index: 5;
+  padding: 12px 22px;
+  background: #124f45;
+  color: white;
+  box-shadow: 0 5px 18px #183c5a22;
+  border-radius: 12px;
+  width: max-content;
+  max-width: 90vw;
+  pointer-events: none;
+}
+.dashboard [role=alert], .app-container [role=alert] {
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff2ef;
+  color: #94251c;
+}
+.app-loading { margin: auto; text-align: center; }
+.app-loading::before {
+  content: '';
+  display: block;
+  border: 4px solid #d7e6ff;
+  border-top-color: #215cd4;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 16px;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .app-loading::before { animation: none; }
+  *, *::before, *::after { transition: none !important; }
+}
+.print-only { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .dashboard-sidebar, .dashboard-header, .skip-to-content, .reminder-banner, .feedback,
+  .history .history-filters, .history .export-actions, .dashboard-content > [role=alert] { display: none !important; }
+  .print-only, .dashboard, .dashboard-content { display: block; }
+  .dashboard, .dashboard-content { min-height: 0; background: white; padding: 0; }
+  .history .dashboard-panel, .history .summary-card { box-shadow: none; padding: 8px; margin-bottom: 12px; }
+  .history .dose-table-wrapper { overflow: visible; container-type: normal; }
+  .history .dose-table { min-width: 0; table-layout: fixed; }
+  .history .dose-table :is(td, th) { font-size: 10pt; padding: 6px; }
+  .history tr, .history .summary-cards, .history .history-bar { break-inside: avoid; }
+  .history h2 { break-after: avoid; }
+}

@@ -1,0 +1,20 @@
+.desk { min-width:0; overflow-wrap:anywhere; margin-block:1rem; }
+.desk label { display:grid; gap:.4rem; font-weight:600; min-width:0 }
+.desk :is(input,textarea,select), .calendar input[type=date], select[name=cycle] {
+  width:100%; min-width:0; box-sizing:border-box; border:1px solid var(--line);
+  border-radius:12px; padding:.7rem; font:inherit; background:var(--surface,#fff); color:inherit;
+}
+.desk textarea { min-height:6rem; resize:vertical }
+.desk summary { cursor:pointer; font-weight:700; padding-block:.8rem; border-top:1px solid var(--line) }
+.desk article.dm-tag { display:block; margin-block:.5rem; white-space:pre-wrap; padding:.8rem; border-radius:12px }
+.service-pause { min-height:100dvh; display:grid; place-items:center; padding:1rem; text-align:center }
+.service-pause section { max-width:32rem; overflow-wrap:anywhere; justify-items:center }
+.rx-cues, .rx-cues > span, .form-group .dm-tools label:has([name=cues]), .bulk-alerts label {
+  display:inline-flex; flex-wrap:wrap; gap:.4rem; align-items:center;
+}
+.rx-cues > span { font-size:.86rem; font-weight:600; background:var(--wash,rgba(79,151,194,.09)); border:1px solid var(--line); border-radius:20px; padding:.3rem .6rem }
+fieldset.form-group[hidden] { display:none!important }
+.form-group input[name=cues], .bulk-alerts input, .notification-row input[type=checkbox] { width:17px; height:17px; margin-inline-end:.4rem; accent-color:#11776f }
+.calendar-tabs,.bulk-alerts { margin-block:.75rem }
+.calendar header { flex-wrap:wrap }
+.calendar header h2 { text-align:center; overflow-wrap:anywhere }

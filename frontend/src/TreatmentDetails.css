@@ -1,0 +1,121 @@
+.treatment-details {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  color: #183c5a;
+}
+
+.treatment-details > .text-button {
+  padding: 6px 0;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.treatment-details > .text-button:hover { text-decoration: underline; }
+.treatment-details .add-treatment-button:hover { background: #1d4ed8; }
+
+.treatment-details .dashboard-panel {
+  padding: clamp(16px, 4cqi, 30px);
+  margin-bottom: 18px;
+  box-shadow: 0 4px 16px #183c5a06;
+}
+
+.treatment-overview header,
+.treatment-prescriptions {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.treatment-overview header { flex-wrap: wrap; }
+.treatment-overview header div { flex: 1 1 160px; }
+.treatment-details :is(h2, h3, p, dd) { margin: 0; }
+.treatment-details h2 { font-size: 24px; }
+.treatment-details h3 { font-size: 17px; }
+.treatment-details small { color: #2458b8; }
+.treatment-details p { margin-top: 5px; color: #51647a; line-height: 1.7; }
+
+.treatment-details svg {
+  flex: none;
+  stroke: #2563eb;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+  background: #eaf2ff;
+  padding: 11px;
+  border-radius: 13px;
+}
+
+.treatment-overview dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  border-top: 1px solid #e5eaf0;
+  padding-top: 23px;
+  margin: 23px 0;
+}
+
+.treatment-overview dt { color: #52677f; font-size: 14px; margin-bottom: 6px; }
+.treatment-overview dd { font-size: 17px; font-weight: 600; }
+.treatment-overview time { font-variant-numeric: tabular-nums; }
+.dose-days, .dose-times { display: flex; gap: 7px; flex-wrap: wrap; }
+
+.dose-days span, .dose-times time {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  background: #edf4ff;
+  color: #204fb3;
+  border-radius: 9px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+.dose-days span { width: 36px; padding: 0; border-radius: 50%; }
+
+.treatment-instructions {
+  background: #f5f8fd;
+  border-inline-start: 3px solid #80aafa;
+  border-radius: 9px;
+  padding: 16px 18px;
+}
+
+.treatment-instructions p { white-space: pre-wrap; }
+
+.treatment-prescriptions { flex-wrap: wrap; margin-bottom: 14px; }
+.treatment-prescriptions button { margin-inline-start: auto; }
+.prescription-panel > p { font-size: 14px; }
+.prescription-panel [role="alert"], .prescription-row button { color: #b42318; }
+.prescription-panel button:disabled { opacity: .6; cursor: wait; }
+.prescription-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid #e5eaf0;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.prescription-row div { flex: 1 1 180px; min-width: 0; }
+.prescription-row p { font-size: 13px; }
+.prescription-row a { color: #2458b8; font-size: 14px; font-weight: 600; }
+
+.treatment-overview .status-action { margin-top: 16px; padding: 8px 0; }
+.status-dialog {
+  width: min(410px, 90vw);
+  padding: 24px;
+  color: #183c5a;
+  border: 0;
+  border-radius: 15px;
+  box-shadow: 0 16px 48px #183c5a30;
+}
+.status-dialog::backdrop { background: #10253d66; }
+.status-dialog form { display: flex; justify-content: flex-end; gap: 14px; margin-top: 22px; }
+.status-dialog .add-treatment-button { background: #b42318; }
+.status-dialog .add-treatment-button:hover { background: #901c13; }
+
+@container (max-width: 550px) {
+  .treatment-overview dl { grid-template-columns: 1fr; gap: 16px; }
+  .treatment-overview .add-treatment-button { width: 100%; }
+  .treatment-details h2 { font-size: 21px; }
+}

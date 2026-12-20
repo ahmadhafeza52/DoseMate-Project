@@ -1,0 +1,170 @@
+@media screen {
+  body, html[data-theme="dark"] body {
+    background-color: var(--night, #f3f7fc);
+    background-image: url('./assets/pharmacy-pattern.svg'),
+      radial-gradient(ellipse at 8% 0%, var(--sky-glow, #dcecffad), transparent 55%),
+      radial-gradient(ellipse at 96% 95%, var(--mint-glow, #d8f4eea6), transparent 55%);
+    background-size: 480px 360px, 100% 100vh, 100% 100vh;
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-position: top center, top, bottom;
+  }
+  html[data-theme="dark"] body {
+    --sky-glow: #19253466;
+    --mint-glow: #102b2866;
+  }
+  #root :is(.dashboard, .app-container) { background: transparent; }
+}
+@media screen and (max-width: 760px) {
+  body, html[data-theme="dark"] body { background-size: 360px 270px, 100% 100vh, 100% 100vh; }
+}
+
+html:not([data-theme="dark"]) #root .account-menu .user-avatar:not(:has(img)) {
+  background: #fff;
+  color: #215cd4;
+  box-shadow: 0 2px 8px #183c5a1a;
+}
+
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 2px 8px #183c5a10;
+}
+.theme-toggle:hover { background: #dceaff; }
+@media (max-width: 460px) {
+  .user-profile { gap: 8px; }
+  .dashboard-header { flex-wrap: wrap; gap: 12px; }
+  .dashboard-header h1 { font-size: 19px; }
+  .user-profile { margin-inline-start: auto; }
+}
+
+@media screen {
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #f5f5f5;
+    --muted: #bdbdbf;
+    --line: #363638;
+    --accent: #e2e2e4;
+    --surface: #19191a;
+    --raised: #252526;
+    --night: #0b0b0c;
+    --control: #414143;
+    --hover: #525254;
+    background: var(--night);
+  }
+  [data-theme="dark"] :is(body, .dashboard, .app-container) {
+    background: var(--night);
+    color: var(--ink);
+  }
+  [data-theme="dark"] :is(.dashboard-sidebar, .dashboard-panel, .summary-card, dialog,
+    .auth-card, .header-bell, .theme-toggle, .skip-to-content, .secondary-button) {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  [data-theme="dark"] :is(.dashboard-logo, .brand-name, .treatment-details, h1, h2, h3, h4, label, legend, .menu-toggle) {
+    color: var(--ink);
+  }
+  [data-theme="dark"] :is(.dashboard-panel p, .account-dialog p, .notifications p, .summary-label, .sidebar-item, .dose-table th,
+    .screen-id, .auth-title p, .brand-description, .notifications h2 span, dt, #catalog-status) {
+    color: var(--muted);
+  }
+  [data-theme="dark"] :is(.sidebar-item.active, .sidebar-item:hover, .header-bell:hover, .user-avatar,
+    .dialog-icon, .dialog-close, .dose-confirmation, .summary-icon, .notice-time, .dose-times time,
+    .dose-days span, .companion-access li, .dose-status.upcoming, .reminder-banner,
+    .weekday-options label:has(:checked), .outcome label:has(:checked)) {
+    background: #303032;
+    color: var(--ink);
+    border-color: #78787a;
+  }
+  [data-theme="dark"] .dashboard-sidebar { background: #111112; }
+  [data-theme="dark"] .sidebar-item.active { box-shadow: inset -3px 0 #dedede; }
+  [data-theme="dark"] :is(.dashboard-logo, .brand-name)::before {
+    box-shadow: none;
+  }
+  [data-theme="dark"] :is(.dashboard-panel, .summary-card, .auth-card) {
+    box-shadow: 0 4px 14px #0002;
+  }
+  [data-theme="dark"] :is(.header-bell, .theme-toggle, .user-avatar, .dialog-close) {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  [data-theme="dark"] :is(.dashboard, .app-container) :is(.report-button, .add-treatment-button,
+    .primary-button, .secondary-button, .treatment-filters button[aria-pressed="true"]) {
+    background: var(--control);
+    color: #fff;
+    border-color: #68686a;
+    box-shadow: inset 0 0 0 1px #646466, 0 2px 4px #0002;
+  }
+  [data-theme="dark"] :is(.dashboard, .app-container) :is(.report-button, .add-treatment-button,
+    .primary-button, .secondary-button, .treatment-filters button, .header-bell,
+    .theme-toggle, button.user-avatar, .dialog-close):hover:enabled {
+    background: var(--hover);
+    color: white;
+  }
+  [data-theme="dark"] .dashboard .treatment-filters button[aria-pressed="true"] {
+    background: #dededf;
+    color: #171718;
+    box-shadow: none;
+  }
+  [data-theme="dark"] .dashboard .status-dialog .add-treatment-button {
+    background: #823738;
+    box-shadow: inset 0 0 0 1px #ae5153;
+  }
+  [data-theme="dark"] .dashboard .status-dialog .add-treatment-button:hover { background: #974345; }
+  [data-theme="dark"] :is(.dose-status.pending, .stock-badge.low) {
+    background: #393024;
+    color: #f4cf94;
+  }
+  [data-theme="dark"] :is(.dose-status.done, .stock-badge.ok, .treatment-status.active) {
+    background: #20352c;
+    color: #a5e1bd;
+  }
+  [data-theme="dark"] :is(.dose-table th, .stock-item dl, .stock-editor, .treatment-instructions, .history-bar span,
+    .catalog-results, .shared-example, .patients-empty, .treatment-status:not(.active),
+    .treatment-filters button[aria-pressed="false"]) { background: var(--raised); color: var(--ink); }
+  [data-theme="dark"] :is(.dashboard, .app-container) :is(input, select, textarea):not([type=checkbox], [type=radio]) {
+    background: var(--night);
+    color: var(--ink);
+    border-color: #737375;
+  }
+  [data-theme="dark"] :is(.dose-table th, .dose-table td, .treatment-row, .notification-row, .patient-row,
+    .patients article, .stock-item, .treatment-overview dl, fieldset, .account-dialog footer,
+    .prescription-row, .app-footer, .shared-example > div) { border-color: var(--line); }
+  [data-theme="dark"] :is(.prescription-row a, .treatment-details small, .dose-confirmation time,
+    .skip-to-content, .text-button:disabled) { color: var(--accent); }
+  [data-theme="dark"] .treatment-details svg { background: var(--raised); stroke: var(--accent); }
+  [data-theme="dark"] .treatment-instructions { border-inline-start-color: #969698; }
+  [data-theme="dark"] .history-bar i { background: #c4c4c6; }
+  [data-theme="dark"] .dashboard :is(input, progress) { accent-color: #d6d6d8; }
+  [data-theme="dark"] .treatment-form input:focus { box-shadow: 0 0 0 3px #ffffff30; }
+  [data-theme="dark"] dialog::backdrop { background: #000a; }
+  [data-theme="dark"] .header-bell span { border-color: var(--surface); }
+  [data-theme="dark"] :is(.logout-button, .end-care, .prescription-row button) { background: transparent; color: #ffaaaa; }
+  [data-theme="dark"] :is(.stock-badge.empty, .logout-button:hover, .dashboard [role=alert], .auth-message[role=alert]) {
+    background: #492633;
+    color: #ffb7b7;
+  }
+  [data-theme="dark"] .dashboard .dose-status.skipped { background: #3e3058; color: #e2caff; }
+  [data-theme="dark"] .account-dialog .stock-warning { color: #ffda8b; }
+  [data-theme="dark"] .account-dialog [role=status] { color: #93ebcc; }
+  [data-theme="dark"] :focus-visible { outline-color: #f4f4f4; }
+  [data-theme="dark"] #page-title:focus-visible {
+    outline: none;
+    text-decoration: underline 2px #969698;
+    text-underline-offset: 6px;
+  }
+  [data-theme="dark"] .feedback:not(:empty) {
+    background: #303032;
+    border: 1px solid #616164;
+    box-shadow: 0 4px 15px #0006;
+  }
+  @container (max-width: 620px) {
+    [data-theme="dark"] .dose-table tbody tr { background: var(--raised); }
+  }
+}

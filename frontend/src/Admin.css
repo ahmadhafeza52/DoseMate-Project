@@ -1,0 +1,31 @@
+.dm-admin { max-width:1180px; --soft:var(--wash); --paper:var(--surface); overflow-wrap:anywhere }
+.dm-admin > header { margin-bottom:28px }
+.dm-admin .text-button { color:var(--accent) }
+.dm-admin > header { background:var(--surface); padding:14px; border-radius:18px }
+.dm-admin .text-button:disabled { opacity:.6 }
+.dm-admin h1 { margin-bottom:12px }
+.dm-admin .dm-tag { display:block; line-height:1.6 }
+.admin-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-top:22px }
+.admin-kpis .dashboard-panel { margin:0; border-top:3px solid #3a86d9; color:var(--muted) }
+.admin-kpis .dashboard-panel:nth-child(2) { border-color:#25b7a5 }
+.admin-kpis .dashboard-panel:nth-child(3) { border-color:#ef9b45 }
+.admin-kpis .dashboard-panel:last-child { border-color:#8872db }
+.admin-kpis strong { display:block; font-size:30px; color:var(--ink) }
+.admin-line,.admin-bars { display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap }
+.admin-bars { align-items:end; flex-wrap:nowrap; gap:4px; min-height:110px; overflow:auto }
+.admin-bars > div { display:grid; flex:1; justify-items:center; font-size:12px; gap:4px }
+.admin-bars i { width:min(100%,42px); border-radius:6px; background:linear-gradient(#21bbad,#427ae2); transform-origin:bottom }
+.dm-admin :is(input:not([type=checkbox]),select) { color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px; max-width:100%; min-width:0 }
+.dm-admin form label { display:grid; gap:6px }
+.dm-admin .dm-row > div:first-child { flex:1 1 200px; min-width:0 }
+.dm-admin .dm-row bdi { color:var(--muted) }
+.dm-admin .dm-tools { min-width:0 }
+@media (max-width:760px) {
+  .admin-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .dm-admin .dashboard-panel { padding:14px }
+  .admin-bars { gap:2px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .admin-bars i { animation:admin-grow .5s ease-out }
+  @keyframes admin-grow { from { transform:scaleY(.05) } }
+}

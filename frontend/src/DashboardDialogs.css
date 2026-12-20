@@ -1,0 +1,108 @@
+.dashboard-header { gap: 16px; }
+.dashboard-header h1 { margin: 0; font-size: clamp(20px, 3vw, 28px); }
+.user-profile { flex-shrink: 0; gap: 16px; }
+.user-avatar, .header-bell, .dialog-close {
+  border: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  font-size: 18px;
+}
+.header-bell {
+  position: relative;
+  background: white;
+  color: #183c5a;
+  box-shadow: 0 2px 8px #183c5a10;
+}
+.header-bell svg, .dialog-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.header-bell span {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: #be3041;
+  color: white;
+  border-radius: 14px;
+  border: 2px solid #f4f7fb;
+  min-width: 22px;
+  padding: 0 4px;
+  font: bold 12px/18px Arial, sans-serif;
+}
+.header-bell:hover, .user-avatar:hover, .dialog-close:hover { background: #dceaff; }
+.account-dialog {
+  width: min(440px, 92vw);
+  padding: clamp(18px, 4vw, 28px);
+  color: #183c5a;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 20px 72px #10253d40;
+  overflow-wrap: anywhere;
+}
+.account-dialog::backdrop { background: #10253d75; backdrop-filter: blur(4px); }
+.account-dialog header, .account-dialog footer, .dose-confirmation {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.dialog-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: #eaf2ff;
+  color: #245bd2;
+  font-size: 22px;
+  font-weight: 700;
+}
+.account-dialog h2 { margin: 0; font-size: 21px; }
+.dialog-close {
+  margin-inline-start: auto;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  font: 23px Arial, sans-serif;
+  color: #52677f;
+  background: #f3f6fa;
+}
+.account-dialog p { color: #52677f; line-height: 1.6; font-size: 15px; }
+.dose-confirmation {
+  justify-content: space-between;
+  padding: 18px;
+  background: #f1f6ff;
+  border-radius: 14px;
+}
+.dose-confirmation strong { display: block; font-size: 19px; margin-bottom: 4px; }
+.dose-confirmation time { color: #245bd2; font-size: 21px; font-weight: 700; }
+.account-dialog .stock-warning { color: #92400e; }
+.account-dialog [role="alert"] { color: #b42318; }
+.account-dialog [role="status"] { color: #166534; }
+.account-dialog label { display: block; margin-top: 20px; font-weight: 600; }
+.account-dialog input {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid #bccde0;
+  border-radius: 9px;
+}
+.account-dialog input:read-only { background: #f4f7fb; color: #52677f; }
+.account-dialog footer {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #e5eaf0;
+  justify-content: flex-end;
+}
+.account-dialog footer button { font-size: 15px; min-height: 42px; }
+.account-dialog .report-button:hover:enabled { background: #1d4ed8; }
+.account-dialog button:disabled { opacity: .55; cursor: default; }

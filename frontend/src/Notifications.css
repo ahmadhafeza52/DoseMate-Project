@@ -1,0 +1,37 @@
+.notification-count {
+  margin-inline-start: auto;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: #b42318;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.notifications { overflow-wrap: anywhere; }
+.notifications h2 { margin: 0 0 16px; font-size: 19px; color: #183c5a; }
+.notifications h2 span { color: #52677f; font-size: 16px; }
+.notifications h3 { margin: 0; font-size: 17px; }
+.notifications p { color: #52677f; }
+.notification-summary { margin: 0 0 18px; }
+
+.notification-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 0;
+  border-top: 1px solid #e5eaf0;
+}
+
+.notification-row > div { flex: 1 1 170px; min-width: 0; }
+.notification-row p { margin: 4px 0 0; font-size: 14px; }
+.notification-row:last-child { padding-bottom: 0; }
+.notice-time {
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: #edf4ff;
+  color: #204fb3;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

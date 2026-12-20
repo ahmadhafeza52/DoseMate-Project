@@ -1,0 +1,82 @@
+.summary-card .next-dose-info { display: flex; align-items: baseline; gap: 8px; }
+.next-dose-info bdi { min-width: 0; overflow-wrap: anywhere; }
+.welcome { container-type:inline-size }
+.welcome-name { min-width:0 }
+.dose-island {
+  position:relative;
+  display:flex; align-items:center; width:fit-content; max-width:100%; box-sizing:border-box;
+  margin-top:12px; background:#11253c; color:white;
+  border:1px solid #ffffff30; border-radius:26px; box-shadow:0 8px 22px #11223c22;
+}
+[data-theme=dark] .dose-island { background:#09090b }
+.dose-island button,.week-story button { background:transparent; color:inherit; border:0; cursor:pointer; font:inherit }
+.dose-island .island-toggle { display:flex; align-items:center; justify-content:center; gap:8px; max-width:100%; padding:11px 12px; font-size:14px; font-weight:600; border-radius:26px }
+.island-toggle bdi { color:#93f9d8; font:600 16px monospace }
+.island-toggle i { width:8px; height:8px; border-radius:50%; background:#73efd0; box-shadow:0 0 0 4px #83efd01c }
+.dose-island[data-open=true] { z-index:5 }
+.island-toggle svg { transform:rotate(90deg) }
+[dir=ltr] .island-toggle svg { transform:rotate(-90deg) }
+[data-open=true] .island-toggle svg { rotate:180deg }
+.island-body {
+  position:absolute; inset-inline-start:calc(100% + 10px); top:50%; translate:0 -50%;
+  width:min(300px, calc(100cqw - 100% - 10px)); box-sizing:border-box;
+  padding:12px; background:inherit; border:1px solid #ffffff30;
+  border-radius:18px; box-shadow:0 12px 32px #06132c45;
+  transform-origin:right center; --slide:14px;
+  max-height:40dvh; overflow:auto; text-align:center; font-size:14px;
+}
+.island-body button { width:100%; margin-top:4px; padding:6px 9px; display:flex; flex-wrap:wrap; gap:5px; justify-content:center; border-radius:12px; background:#ffffff12; overflow-wrap:anywhere }
+[dir=ltr] .island-body { transform-origin:left center; --slide:-14px }
+@container (width < 460px) {
+  .dose-island .island-toggle { flex-direction:column; padding:9px; gap:4px }
+  .island-toggle i { display:none }
+  .island-toggle bdi { font-size:14px }
+  .island-body { font-size:13px; padding:8px }
+}
+.island-body button:hover { background:#ffffff25 }
+.island-body small { color:#93f9d8 }
+.rx-renew .dm-tools { align-items:end }
+.rx-renew label { display:grid; gap:6px; max-width:100% }
+.rx-renew input,.rx-renew select { min-width:0; padding:10px; border-radius:11px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit }
+.rx-renew p { margin:10px 0 16px }
+.week-entry { margin:12px 0 18px; text-align:end }
+.week-entry > button { border-radius:20px; padding:9px 16px; background:var(--tint); color:var(--progress) }
+dialog.week-story {
+  margin:auto; width:min(420px,92vw); max-height:90dvh; box-sizing:border-box;
+  padding:clamp(16px,4vw,28px); background:radial-gradient(ellipse at top right,#326c95,transparent 68%),#102147;
+  border:0; color:white; border-radius:30px; text-align:center; box-shadow:0 30px 100px #02082160
+}
+dialog.week-story[data-page="1"] { background:linear-gradient(150deg,#14645f,#082c3e) }
+dialog.week-story[data-page="2"] { background:linear-gradient(150deg,#614594,#22203f) }
+.week-story::backdrop { background:#071625aa; backdrop-filter:blur(5px) }
+.week-story :is(header,footer,.story-track,.week-bars) { display:flex; justify-content:space-between; gap:6px; align-items:center }
+.week-story button { padding:10px 16px; border-radius:22px; background:#ffffff20 }
+.week-story button:disabled { opacity:.5 }
+.week-story header button { font-size:24px; padding:4px 12px }
+.week-story footer button:last-child { background:#a1f6dc; color:#0d2d38; font-weight:bold }
+.story-track { margin-top:18px }
+.story-track i { flex:1; height:4px; background:#ffffff40; border-radius:5px }
+.story-track [data-lit=true] { background:#a1f6dc }
+.week-story section { display:grid; align-content:center; gap:18px; min-height:285px }
+.dashboard .week-story :is(h2,p) { color:white; margin:0 }
+.week-story section strong { font:bold clamp(60px,13vw,98px) system-ui; color:#a1f6dc }
+.dashboard .week-story > p { font-size:14px; margin:0 0 22px; opacity:.9 }
+.week-bars { align-items:end!important; direction:ltr; gap:2px!important }
+.week-bars div { flex:1; display:grid; gap:7px; font-size:clamp(10px,3vw,13px) }
+.week-bars i { display:block; background:#a1f6dc; width:65%; margin:auto; border-radius:8px; transform-origin:bottom }
+@media (prefers-reduced-motion:no-preference) {
+  ::view-transition-old(root) { animation:none }
+  ::view-transition-new(root) { animation:theme-spread .52s ease-out; mix-blend-mode:normal }
+   .island-body { animation:dose-slide .28s ease-out }
+  .island-toggle svg { transition:rotate .25s ease }
+  .week-story[open] section { animation:story-in .36s ease-out }
+  .week-story[open] .week-bars i { animation:story-rise .6s ease-out }
+}
+@keyframes theme-spread {
+  from { clip-path:circle(0 at var(--theme-x) var(--theme-y)) }
+  to { clip-path:circle(150% at var(--theme-x) var(--theme-y)) }
+}
+@keyframes dose-slide { from { opacity:0; transform:translateX(var(--slide)) scale(.93) } }
+@keyframes story-in { from { opacity:0; transform:translateY(12px) scale(.96) } }
+@keyframes story-rise { from { transform:scaleY(0) } }
+@media print { .dose-island,.week-entry { display:none } }
