@@ -1,7 +1,6 @@
-
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: DoseMate Serverless Backend
+Description: DoseMate Integrated Serverless Backend
 
 Resources:
 
@@ -31,6 +30,19 @@ Resources:
         Variables:
           USERS_TABLE: !Ref UsersTable
 
+  CognitoStack:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: infrastructure/cognito.yaml
+
+  ApiStack:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: infrastructure/api.yaml
+      Parameters:
+        UserPoolId: !GetAtt CognitoStack.Outputs.UserPoolId
+        ClientId: !GetAtt CognitoStack.Outputs.ClientId
+
 Outputs:
 
   UsersTableName:
@@ -38,3 +50,18 @@ Outputs:
 
   BackendFunctionName:
     Value: !Ref BackendFunction
+
+  UserPoolId:
+    Value: !GetAtt CognitoStack.Outputs.UserPoolId
+
+  ClientId:
+    Value: !GetAtt CognitoStack.Outputs.ClientId
+
+  CognitoDomain:
+    Value: !GetAtt CognitoStack.Outputs.CognitoDomain
+
+  CognitoIssuer:
+    Value: !GetAtt CognitoStack.Outputs.CognitoIssuer
+
+  ApiURL:
+    Value: !GetAtt ApiStack.Outputs.ApiURL
