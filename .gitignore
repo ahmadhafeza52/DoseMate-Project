@@ -1,3 +1,25 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Testing cache
+.pytest_cache/
+
+# Node.js dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
 # Logs
 logs
 *.log
@@ -155,3 +177,21 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# AWS SAM build artifacts
+.aws-sam/
+
+# Local AWS deployment configuration
+samconfig.toml
+
+# Lambda test output
+response.json
+
+# Python virtual environment
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Environment variables
+.env
+.env.local
