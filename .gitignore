@@ -177,3 +177,21 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# AWS SAM build artifacts
+.aws-sam/
+
+# Local AWS deployment configuration
+samconfig.toml
+
+# Lambda test output
+response.json
+
+# Python virtual environment
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Environment variables
+.env
+.env.local

@@ -6,7 +6,7 @@ from api.handler import lambda_handler
 def test_health():
     result = lambda_handler({}, None)
 
-    assert result["statusCode"] == 4
+    assert result["statusCode"] == 200
 
     body = json.loads(result["body"])
 
