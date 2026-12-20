@@ -1,0 +1,77 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: DoseMate API Infrastructure
+
+Parameters:
+  UserPoolId:
+    Type: String
+
+  ClientId:
+    Type: String
+
+  ExecutionRoleName:
+    Type: String
+    Default: LabRole
+
+  FrontendOrigin:
+    Type: String
+    Default: http://localhost:5173
+
+Resources:
+  DoseMateApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: DoseMate-API
+      StageName: dev
+      OpenApiVersion: "3.0.1"
+
+      Cors:
+        AllowOrigin: !Sub "'${FrontendOrigin}'"
+        AllowMethods: "'GET,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization'"
+
+      Auth:
+        DefaultAuthorizer: DoseMateAuthorizer
+        AddDefaultAuthorizerToCorsPreflight: false
+        Authorizers:
+          DoseMateAuthorizer:
+            UserPoolArn: !Sub 'arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${UserPoolId}'
+            Identity:
+              Header: Authorization
+              ValidationExpression: !Sub '^${ClientId}$'
+
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'${FrontendOrigin}'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'${FrontendOrigin}'"
+
+  MeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: DoseMate-Me
+      Runtime: python3.12
+      Handler: me.lambda_handler
+      CodeUri: ../backend/auth/
+
+      Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ExecutionRoleName}'
+
+      Environment:
+        Variables:
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
+
+      Events:
+        GetMe:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /me
+            Method: GET
+
+Outputs:
+  ApiURL:
+    Value: !Sub 'https://${DoseMateApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/dev'
