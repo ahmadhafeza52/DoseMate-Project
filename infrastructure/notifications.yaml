@@ -1,0 +1,55 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: DoseMate notification infrastructure
+
+Resources:
+
+  DoseMateTestTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: DoseMate
+
+  ReminderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/notifications/
+      Handler: reminder.lambda_handler
+      MemorySize: 128
+      Timeout: 15
+
+      Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole'
+
+      Environment:
+        Variables:
+          NOTIFICATION_TOPIC_ARN: !Ref DoseMateTestTopic
+
+  ReminderRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: DoseMate reminder schedule
+      ScheduleExpression: rate(1 minute)
+      State: DISABLED
+
+      Targets:
+        - Arn: !GetAtt ReminderFunction.Arn
+          Id: ReminderLambdaTarget
+
+  ReminderInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ReminderFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt ReminderRule.Arn
+
+Outputs:
+
+  NotificationTopicArn:
+    Value: !Ref DoseMateTestTopic
+
+  ReminderFunctionName:
+    Value: !Ref ReminderFunction
+
+  ReminderRuleName:
+    Value: !Ref ReminderRule
