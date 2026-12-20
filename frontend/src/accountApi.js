@@ -29,3 +29,49 @@ export async function verifyAccount({base, idToken, userId, issuer, clientId, si
     return data.userId === userId ? 'verified' : 'mismatch'
   } catch { return 'invalid' }
 }
+
+export async function ensureAccountProfile(options, request = fetch) {
+  const verification = await verifyAccount(options, request)
+
+  if (verification !== 'verified') {
+    return verification
+  }
+
+  const url = accountEndpoint(options.base)
+
+  let response
+
+  try {
+    response = await request(url + '/profile', {
+      method: 'POST',
+      headers: {
+        Authorization: options.idToken.toString()
+      },
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      signal: options.signal
+    })
+  } catch {
+    return 'network'
+  }
+
+  if (![200, 201].includes(response.status)) {
+    return 'HTTP ' + response.status
+  }
+
+  try {
+    const profile = await response.json()
+
+    if (!profile?.userId) {
+      return 'invalid'
+    }
+
+    return profile.userId === options.userId
+      ? 'verified'
+      : 'mismatch'
+  } catch {
+    return 'invalid'
+  }
+}

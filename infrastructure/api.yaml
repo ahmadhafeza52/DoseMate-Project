@@ -9,6 +9,9 @@ Parameters:
   ClientId:
     Type: String
 
+  UsersTableName:
+    Type: String
+
   ExecutionRoleName:
     Type: String
     Default: LabRole
@@ -27,7 +30,7 @@ Resources:
 
       Cors:
         AllowOrigin: !Sub "'${FrontendOrigin}'"
-        AllowMethods: "'GET,OPTIONS'"
+        AllowMethods: "'GET,POST,OPTIONS'"
         AllowHeaders: "'Content-Type,Authorization'"
 
       Auth:
@@ -71,6 +74,32 @@ Resources:
             RestApiId: !Ref DoseMateApi
             Path: /me
             Method: GET
+
+
+  ProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/
+      Handler: api.user_handler.lambda_handler
+
+      Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ExecutionRoleName}'
+
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTableName
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
+
+      Events:
+        EnsureMyProfile:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /me/profile
+            Method: POST
+            Auth:
+              Authorizer: DoseMateAuthorizer
+
 
 Outputs:
   ApiURL:

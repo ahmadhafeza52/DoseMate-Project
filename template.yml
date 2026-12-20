@@ -42,6 +42,7 @@ Resources:
       Parameters:
         UserPoolId: !GetAtt CognitoStack.Outputs.UserPoolId
         ClientId: !GetAtt CognitoStack.Outputs.ClientId
+        UsersTableName: !Ref UsersTable
 
 Outputs:
 
