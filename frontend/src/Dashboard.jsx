@@ -1,7 +1,10 @@
+import { fetchAuthSession } from 'aws-amplify/auth'
+import { issuer, clientId } from './amplifyConfig'
+import { treatmentApi, mergePlans } from './treatmentApi'
 import { useAccountCheck } from './useAccountCheck'
 import { prescriptionFiles } from './prescriptionStore'
 import { Directions, Frequency } from './Directions'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { dailyDoses, localDate, recordDose, remindersFor } from './dailyDoses'
 import { loadTreatments, saveTreatments } from './treatmentStorage'
 import Journal from './Journal'
@@ -42,6 +45,10 @@ const screenTitles = {
   treatment: 'פרטי טיפול ומרשמים',
 }
 
+const cloudApi = treatmentApi({
+  base: import.meta.env.VITE_API_BASE_URL, session: fetchAuthSession, issuer, clientId,
+})
+
 function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashboard', language, onLanguage }) {
   const connection = useAccountCheck(user.id)
   const prefsKey = 'dosemate:prefs:' + user.id
@@ -66,6 +73,28 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     : null
   const [fileAccount] = useState(() => storageKey || new Map())
   const [snapshot, setSnapshot] = useState(() => loadTreatments(storageKey))
+  const [sync, setSync] = useState('loading')
+  const [reload, setReload] = useState(0)
+  const [notice, setNotice] = useState('')
+  const writing = useRef(false)
+  const [savingPlan, setSavingPlan] = useState(false)
+  const ready = sync === 'ready' && connection.status === 'verified'
+  useEffect(() => {
+    if (connection.status !== 'verified') return
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 20000)
+    let disposed = false
+    cloudApi.list(user.id, controller.signal).then(remote => {
+      if (disposed) return
+      setSnapshot(current => ({
+        ...current, treatments:mergePlans(current.treatments, remote),
+      }))
+      setMessage('')
+      setSync('ready')
+    }).catch(() => { if (!disposed) setSync('error') })
+      .finally(() => clearTimeout(timer))
+    return () => { disposed = true; clearTimeout(timer); controller.abort() }
+  }, [user.id, connection.status, reload])
   const { treatments, selectedId, storageError, reports = [] } = snapshot
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -194,31 +223,61 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     onNavigate?.('treatment')
   }
 
+  async function writePlan(plan, creating, files = []) {
+    if (!ready || writing.current) return false
+    writing.current = true
+    setSavingPlan(true)
+    setNotice('')
+    try {
+      const result = creating ? await cloudApi.create(user.id, plan) : await cloudApi.update(user.id, plan)
+      const item = {...result, cloud:true}
+      if (!creating && plan.devicePaused) Object.assign(item, {active:false, devicePaused:true})
+      if (!creating && plan.stock) item.stock = plan.stock
+      const rows = creating ? [...treatments, item] : treatments.map(p => p.id === item.id ? item : p)
+      const next = {...snapshot, treatments:sharedInventory(rows), selectedId:item.id}
+      const failed = !saveTreatments(storageKey, next)
+      setSnapshot({...next, storageError:failed})
+      setMessage(t(creating ? 'הטיפול נוסף לרשימה' : 'פרטי הטיפול עודכנו'))
+      if (files.length) {
+        try { await prescriptionFiles(fileAccount, item.id, {additions:files}) }
+        catch { setNotice('הטיפול נשמר בענן. צירוף הקבצים נכשל, אפשר לנסות שוב בפרטי הטיפול.') }
+      }
+      return item
+    } catch (error) {
+      setNotice(error.status === 409 ? 'קיים טיפול חופף באותו מועד.' :
+        error.status === 400 ? 'פרטי הטיפול אינם תקינים. בדקו את השדות והתאריכים.' :
+        'לא ניתן לאמת את השמירה. רעננו את העמוד לפני ניסיון נוסף.')
+      return false
+    } finally { writing.current = false; setSavingPlan(false) }
+  }
+
   async function createTreatment(values, files = []) {
     if (values.startDate !== localDate(new Date())) return false
-    const id = crypto.randomUUID()
-    const treatment = { ...values, id, active: true }
-    const added = files.length ? await prescriptionFiles(fileAccount,id,{additions:files}) : []
-    const saved = commit(sharedInventory([...treatments, treatment]), id, reports, lead, t("הטיפול נוסף לרשימה"))
-    if (!saved) {
-      for (const row of added) await prescriptionFiles(fileAccount,id,{removeId:row.id})
-      return false
-    }
+    const treatment = await writePlan(values, true, files)
+    if (!treatment) return false
+    const id = treatment.id
     if (filter !== 'all') setFilter(archived(treatment, today) ? 'inactive' : 'active')
     setStockPrompt(id)
     setReturnPage('dashboard')
     onNavigate?.('treatment')
-    return saved
+    return true
   }
 
-  function updateTreatment(updated) {
+  async function updateTreatment(updated) {
     if (stockKey(selectedTreatment) !== stockKey(updated)) {
       updated = { ...updated, stock: undefined }
     }
     if (filter !== 'all' && archived(selectedTreatment, today) !== archived(updated, today)) {
       setFilter(archived(updated, today) ? 'inactive' : 'active')
     }
-    return commit(sharedInventory(treatments.map(item => item.id === updated.id ? updated : item)), updated.id, reports, lead, t("פרטי הטיפול עודכנו"))
+    if (selectedTreatment.cloud && selectedTreatment.active === updated.active) {
+      return Boolean(await writePlan(updated, false))
+    }
+    if (selectedTreatment.cloud) {
+      updated = {...updated, devicePaused:!updated.active}
+    }
+    return commit(sharedInventory(treatments.map(item => item.id === updated.id ? updated : item)),
+      updated.id, reports, lead, t('השינוי נשמר במכשיר זה בלבד'))
   }
 
   const menuScreen =
@@ -246,7 +305,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
 
 
   return (
-    <main className="dashboard" dir={direction()} data-size={prefs.size} data-compact={prefs.compact}>
+    <main inert={savingPlan} aria-busy={savingPlan} className="dashboard" dir={direction()} data-size={prefs.size} data-compact={prefs.compact}>
       <a className="skip-to-content" href="#page-title" onClick={event => {
         event.preventDefault()
         document.getElementById('page-title').focus()
@@ -296,8 +355,19 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
       </aside>
 
       <section className="dashboard-content">
+        {!ready && sync !== 'error' && ['busy','verified'].includes(connection.status) &&
+          <div role="status">{t('טוען טיפולים מהענן…')}</div>}
+        {!ready && (sync === 'error' || !['busy','verified'].includes(connection.status)) && <div role="status">
+          {t('הטיפולים בענן אינם זמינים כרגע. ייתכן שמוצגים נתונים מקומיים בלבד.')}
+          <button className="text-button" onClick={() => {
+            setSync('loading')
+            if (connection.status !== 'verified') connection.retry()
+            else setReload(n => n + 1)
+          }}>{t('ניסיון חוזר')}</button>
+        </div>}
+        {notice && <p role="alert">{t(notice)}</p>}
         {storageError && (
-          <button className="text-button" onClick={() => setSnapshot(loadTreatments(storageKey))}>{t('ניסיון חוזר')}</button>
+          <button className="text-button" onClick={() => window.location.reload()}>{t('ניסיון חוזר')}</button>
         )}
         {storageError && (
           <p role="alert">{t("האחסון המקומי אינו זמין או שהנתונים פגומים. שינויים עלולים ללכת לאיבוד ברענון.")}</p>
@@ -377,7 +447,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
             draftKey={'dosemate:draft:' + user.id}
             treatments={treatments}
             onCancel={() => onNavigate?.('dashboard')}
-            onSave={createTreatment}
+            onSave={ready ? createTreatment : undefined}
           />
         ) : screen === 'treatment' ? (
           <TreatmentDetails
@@ -555,6 +625,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
                     {item.active && archived(item, today)
                       ? <span className="treatment-status">{t('הסתיים')}</span>
                       : <TreatmentStatus active={item.active} />}
+                    {!item.cloud && <small>{t('במכשיר זה בלבד')}</small>}
                     <span dir="ltr">{item.doseTimes.join(', ')}</span>
                     {prefs.gallery && <span>{item.doseQuantity} {item.stockUnit} · <Frequency plan={item}/></span>}
                   </div>

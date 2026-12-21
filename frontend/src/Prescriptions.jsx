@@ -54,7 +54,7 @@ export default function Prescriptions({ account, treatment, save }) {
     setError('')
     try {
       const rows = await prescriptionFiles(account, treatmentId, changes)
-      if (updated && save(updated) === false) {
+      if (updated && (await save(updated)) === false) {
         for (const row of rows.filter(row => !files.some(file => file.id === row.id))) {
           await prescriptionFiles(account,treatmentId,{removeId:row.id})
         }

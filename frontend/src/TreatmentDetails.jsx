@@ -24,7 +24,7 @@ function TreatmentDetails({ treatment, treatments, onBack, onCreate, onSave, onD
         treatment={editing === 'copy' ? copyPlan(treatment) : treatment}
         onCancel={() => setEditing(false)}
         onSave={async (updated, files) => {
-          const saved = editing === 'copy' ? await onDuplicate(updated, files) : onSave(updated)
+          const saved = editing === 'copy' ? await onDuplicate(updated, files) : await onSave(updated)
           if (saved !== false) setEditing(false)
           return saved
         }}
