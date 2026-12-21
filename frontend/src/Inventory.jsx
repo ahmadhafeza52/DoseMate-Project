@@ -7,7 +7,7 @@ const labels = { unknown: 'טרם הוגדר', empty: 'אזל המלאי', low: 
 
 export function StockEditor({ item, adding, onSave, onCancel, cancelLabel = t("ביטול") }) {
   const [error, setError] = useState('')
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const amount = Number(data.get('amount'))
@@ -17,13 +17,14 @@ export function StockEditor({ item, adding, onSave, onCancel, cancelLabel = t("�
       return
     }
     const version = adding || quantity === item.stock?.quantity ? item.stock?.version : crypto.randomUUID()
-    if (onSave({ quantity, threshold: Number(data.get('threshold')), version }) === false) {
+    if ((await onSave({ quantity, addition:adding ? amount : undefined, threshold: Number(data.get('threshold')), version })) === false) {
       setError(t('השמירה נכשלה'))
     }
   }
 
   return (
     <form className="stock-editor" onSubmit={submit}>
+      {item.cloud && item.stock && !item.stock.inventoryId && <p role="status">{t('השמירה תעביר את יתרת המלאי המקומית לענן.')}</p>}
       <label>
         {adding ? t("כמות להוספה") : t("כמות נוכחית")} ({item.stockUnit})
         <input name="amount" type="number" min="0" step="any" required
@@ -81,7 +82,7 @@ export default function Inventory({ treatments, today, reports, onCreate, onSave
             {editor?.id === item.id ? (
               <StockEditor item={item} adding={editor.adding}
                 onCancel={() => setEditor(null)}
-                onSave={stock => { onSave(item.id, stock); setEditor(null) }} />
+                onSave={async stock => { if (!await onSave(item.id, stock)) return false; setEditor(null) }} />
             ) : (
               <footer>
                 <button type="button" className="add-treatment-button"

@@ -65,7 +65,7 @@ export default function QuickActions({ plans, create, saveStock }) {
               </select>
             </label>
             <StockEditor key={item.id} item={item} adding={!!item.stock}
-              onSave={stock => { saveStock(item.id,stock); show('') }} onCancel={() => show('')}/>
+              onSave={async stock => { if (!await saveStock(item.id,stock)) return false; show('') }} onCancel={() => show('')}/>
           </div>}
     </Dialog>}
   </>

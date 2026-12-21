@@ -3,6 +3,11 @@ Transform: AWS::Serverless-2016-10-31
 Description: DoseMate API Infrastructure
 
 Parameters:
+  DoseLogsTableName:
+    Type: String
+  NotificationsTableName:
+    Type: String
+
   UserPoolId:
     Type: String
 
@@ -13,6 +18,9 @@ Parameters:
     Type: String
 
   TreatmentsTableName:
+    Type: String
+
+  InventoryTableName:
     Type: String
 
   ExecutionRoleName:
@@ -163,7 +171,103 @@ Resources:
             Path: /treatments/{id}
             Method: DELETE
 
+  InventoryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/
+      Handler: api.inventory_handler.lambda_handler
+      Timeout: 15
+      MemorySize: 256
 
+      Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ExecutionRoleName}'
+
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
+
+      Events:
+
+        CreateInventory:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /inventory
+            Method: POST
+
+        ListInventory:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /inventory
+            Method: GET
+
+        GetInventory:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /inventory/{id}
+            Method: GET
+
+        UpdateInventory:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /inventory/{id}
+            Method: PUT
+
+        RestockInventory:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /inventory/{id}/restock
+            Method: POST
+
+  CareFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/
+      Handler: api.care_handler.lambda_handler
+      Timeout: 15
+      MemorySize: 256
+      Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ExecutionRoleName}'
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTableName
+          INVENTORY_TABLE: !Ref InventoryTableName
+          TREATMENTS_TABLE: !Ref TreatmentsTableName
+          DOSE_LOGS_TABLE: !Ref DoseLogsTableName
+          NOTIFICATIONS_TABLE: !Ref NotificationsTableName
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
+          APP_TIME_ZONE: !Ref AppTimeZone
+      Events:
+        GetCare:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /care
+            Method: GET
+            Auth:
+              Authorizer: DoseMateAuthorizer
+        SaveDose:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /dose-logs
+            Method: PUT
+            Auth:
+              Authorizer: DoseMateAuthorizer
+        SaveNotifications:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /notifications
+            Method: PUT
+            Auth:
+              Authorizer: DoseMateAuthorizer
 
 Outputs:
   ApiURL:

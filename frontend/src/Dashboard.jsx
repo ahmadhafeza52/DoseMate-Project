@@ -1,3 +1,4 @@
+import { care, attachStock, storeStock } from './careApi'
 import { fetchAuthSession } from 'aws-amplify/auth'
 import { issuer, clientId } from './amplifyConfig'
 import { treatmentApi, mergePlans } from './treatmentApi'
@@ -73,6 +74,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     : null
   const [fileAccount] = useState(() => storageKey || new Map())
   const [snapshot, setSnapshot] = useState(() => loadTreatments(storageKey))
+  const [balances, setBalances] = useState([])
   const [sync, setSync] = useState('loading')
   const [reload, setReload] = useState(0)
   const [notice, setNotice] = useState('')
@@ -84,10 +86,21 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 20000)
     let disposed = false
-    cloudApi.list(user.id, controller.signal).then(remote => {
+    Promise.all([
+      cloudApi.list(user.id,controller.signal),
+      care(user.id,'/inventory','GET',null,controller.signal),
+      care(user.id,'/care','GET',null,controller.signal),
+    ]).then(([remote, {inventory:rows}, {reports:logs,preferences}]) => {
       if (disposed) return
+      const ids = new Set(logs.map(row => row.id))
+      setBalances(rows)
       setSnapshot(current => ({
-        ...current, treatments:mergePlans(current.treatments, remote),
+        ...current,
+        treatments:attachStock(mergePlans(current.treatments, remote),rows),
+        reports:[...logs,...(current.reports || []).filter(r=>!r.version && !ids.has(r.id))],
+        ...(preferences ? {lead:preferences.lead,readAlerts:preferences.readAlerts,
+          dismissed:preferences.dismissed} : {}),
+        preferencesVersion:preferences?.version || 0,
       }))
       setMessage('')
       setSync('ready')
@@ -154,13 +167,55 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     const readAlerts = alerts.filter(alert => read.has(alert.key)).map(alert => alert.key)
     return persist({ ...snapshot, treatments: items, selectedId: id, reports: nextReports, lead: nextLead, readAlerts, dismissed }, feedback)
   }
-  function saveStock(id, stock) {
-    return commit(updateStock(treatments, id, stock),
-      selectedId, reports, lead, t("המלאי עודכן"))
+  async function saveCloud(action) {
+    if (!ready || writing.current) {
+      setNotice('יש להמתין לסיום הסנכרון.')
+      return false
+    }
+    writing.current = true
+    setSavingPlan(true)
+    setNotice('')
+    try {
+      const {next, feedback, row} = await action()
+      if (row) setBalances(list => [...list.filter(x=>x.inventoryId !== row.inventoryId),row])
+      const failed = !saveTreatments(storageKey,next)
+      setSnapshot({...next,storageError:failed})
+      setMessage(t(feedback))
+      return true
+    } catch (error) {
+      const text = error.status === 409 ? 'הנתונים השתנו. יש לרענן את הדף לפני שמירה נוספת.' :
+        error.status === 400 ? 'בדקו את הכמות, תאריך הדיווח והשעה.' :
+        'לא ניתן לאמת את השמירה בענן. רעננו את העמוד לפני ניסיון נוסף.'
+      setNotice(text)
+      return false
+    } finally { writing.current=false; setSavingPlan(false) }
+  }
+
+  function saveStock(id, input) {
+    const plan = treatments.find(p=>p.id===id)
+    if (!plan) return false
+    if (!treatments.some(p => p.cloud && stockKey(p) === stockKey(plan))) {
+      const local = {quantity:input.quantity,threshold:input.threshold,version:input.version}
+      return commit(updateStock(treatments,id,local),selectedId,reports,lead,t('השינוי נשמר במכשיר זה בלבד'))
+    }
+    return saveCloud(async () => {
+      const row = await storeStock(user.id,plan,input)
+      const stock = attachStock([plan],[row])[0].stock
+      return {row, next:{...snapshot,treatments:updateStock(treatments,id,stock)},feedback:'המלאי עודכן'}
+    })
+  }
+
+  function savePreferences(changes) {
+    return saveCloud(async () => {
+      const data = await care(user.id,'/notifications','PUT',{
+        lead,readAlerts:[...read],dismissed,...changes,version:snapshot.preferencesVersion || 0,
+      })
+      return {next:{...snapshot,lead:data.lead,readAlerts:data.readAlerts,
+        dismissed:data.dismissed,preferencesVersion:data.version},feedback:'העדפות ההתראות נשמרו'}
+    })
   }
   function markRead(keys) {
-    const selected = new Set(keys)
-    persist({ ...snapshot, readAlerts: alerts.filter(alert => selected.has(alert.key)).map(alert => alert.key) })
+    return savePreferences({readAlerts:[...new Set(keys)]})
   }
   const [profileOpen, setProfileOpen] = useState(false)
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
@@ -197,7 +252,33 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [reporting, setReporting] = useState(null)
-  function confirmDose(type, reason, note) {
+  async function confirmDose(type, reason='', note='') {
+    const plan = treatments.find(p=>p.id===reporting.treatmentId)
+    if (reporting.version || (plan?.cloud && !reporting.reportedAt)) {
+      if (plan?.stock && !plan.stock.inventoryId && type === 'done') {
+        setReporting(null)
+        setNotice('המלאי עדיין מקומי. שמרו את הכמות במסך המלאי לפני הדיווח.')
+        return
+      }
+      const dose = reporting
+      setReporting(null)
+      return saveCloud(async () => {
+        const {report,stock} = await care(user.id,'/dose-logs','PUT',{
+          date:dose.date,time:dose.time,treatmentId:dose.treatmentId,
+          type,reason,note,version:dose.version || 0,
+        })
+        const remaining=reports.filter(r=>r.id!==dose.id)
+        const rows=stock ? [...balances.filter(x=>x.inventoryId!==stock.inventoryId),stock] : balances
+        return {row:stock,feedback:report?'יומן הנטילות עודכן':'הדיווח בוטל',
+          next:{...snapshot,treatments:attachStock(treatments,rows),
+            reports:report?[report,...remaining]:remaining}}
+      })
+    }
+    if (plan?.stock?.inventoryId) {
+      setReporting(null)
+      setNotice('דיווח ישן או טיפול מקומי אינו יכול לעדכן מלאי בענן.')
+      return
+    }
     const current = new Date()
     setNow(current)
     const result = recordDose(treatments, reports, reporting.id, current, type, reason, !!reporting.reportedAt, note)
@@ -234,7 +315,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
       if (!creating && plan.devicePaused) Object.assign(item, {active:false, devicePaused:true})
       if (!creating && plan.stock) item.stock = plan.stock
       const rows = creating ? [...treatments, item] : treatments.map(p => p.id === item.id ? item : p)
-      const next = {...snapshot, treatments:sharedInventory(rows), selectedId:item.id}
+      const next = {...snapshot, treatments:attachStock(sharedInventory(rows),balances), selectedId:item.id}
       const failed = !saveTreatments(storageKey, next)
       setSnapshot({...next, storageError:failed})
       setMessage(t(creating ? 'הטיפול נוסף לרשימה' : 'פרטי הטיפול עודכנו'))
@@ -358,7 +439,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
         {!ready && sync !== 'error' && ['busy','verified'].includes(connection.status) &&
           <div role="status">{t('טוען טיפולים מהענן…')}</div>}
         {!ready && (sync === 'error' || !['busy','verified'].includes(connection.status)) && <div role="status">
-          {t('הטיפולים בענן אינם זמינים כרגע. ייתכן שמוצגים נתונים מקומיים בלבד.')}
+          {t('נתוני הענן אינם זמינים כרגע. ייתכן שמוצגים נתונים מקומיים בלבד.')}
           <button className="text-button" onClick={() => {
             setSync('loading')
             if (connection.status !== 'verified') connection.retry()
@@ -422,8 +503,8 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
               {selectedTreatment.stock && <span>{t('במלאי:')} {selectedTreatment.stock.quantity} <bdi>{selectedTreatment.stockUnit}</bdi></span>}
               <StockEditor item={selectedTreatment} adding={!!selectedTreatment.stock}
                 cancelLabel={t('אחר כך')} onCancel={() => setStockPrompt(null)}
-                onSave={stock => {
-                  if (!saveStock(stockPrompt, stock)) return false
+                onSave={async stock => {
+                  if (!await saveStock(stockPrompt, stock)) return false
                   setStockPrompt(null)
                 }}/>
             </div>
@@ -473,9 +554,9 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
             alerts={alerts}
             read={read}
             onRead={markRead}
-            onDismiss={keys => persist({ ...snapshot, dismissed:[...dismissed,...keys] }, t('ההתראות הוסרו'))}
+            onDismiss={keys => savePreferences({dismissed:[...new Set([...dismissed,...keys])]})}
             lead={lead}
-            onLead={value => commit(treatments, selectedId, reports, value, t("העדפת התזכורת עודכנה"))}
+            onLead={value => savePreferences({lead:value})}
             onReport={setReporting}
             onInventory={() => onNavigate('inventory')}
             onDetails={openTreatment}

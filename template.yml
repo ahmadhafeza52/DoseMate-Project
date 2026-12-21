@@ -36,6 +36,51 @@ Resources:
         - AttributeName: treatmentId
           KeyType: RANGE
 
+  InventoryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+
+        - AttributeName: inventoryId
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+
+        - AttributeName: inventoryId
+          KeyType: RANGE
+
+  DoseLogsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: id
+          KeyType: RANGE
+
+  NotificationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+
   BackendFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -64,14 +109,25 @@ Resources:
         ClientId: !GetAtt CognitoStack.Outputs.ClientId
         UsersTableName: !Ref UsersTable
         TreatmentsTableName: !Ref TreatmentsTable
+        InventoryTableName: !Ref InventoryTable
+        DoseLogsTableName: !Ref DoseLogsTable
+        NotificationsTableName: !Ref NotificationsTable
         
 Outputs:
+  DoseLogsTableName:
+    Value: !Ref DoseLogsTable
+  NotificationsTableName:
+    Value: !Ref NotificationsTable
+
 
   UsersTableName:
     Value: !Ref UsersTable
 
   TreatmentsTableName:
     Value: !Ref TreatmentsTable
+
+  InventoryTableName:
+    Value: !Ref InventoryTable 
     
   BackendFunctionName:
     Value: !Ref BackendFunction
