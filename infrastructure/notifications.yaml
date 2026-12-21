@@ -2,6 +2,11 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: DoseMate notification infrastructure
 
+Parameters:
+
+  NotificationQueueArn:
+    Type: String
+
 Resources:
 
   DoseMateTestTopic:
@@ -43,6 +48,32 @@ Resources:
       Principal: events.amazonaws.com
       SourceArn: !GetAtt ReminderRule.Arn
 
+  SendEmailFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/notifications/
+      Handler: send_email.lambda_handler
+      MemorySize: 128
+      Timeout: 15
+
+      Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole'
+
+      Environment:
+        Variables:
+          NOTIFICATION_TOPIC_ARN: !Ref DoseMateTestTopic
+
+      Events:
+        QueueMessages:
+          Type: SQS
+          Properties:
+            Queue: !Ref NotificationQueueArn
+            BatchSize: 1
+            Enabled: true
+
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+
 Outputs:
 
   NotificationTopicArn:
@@ -53,3 +84,6 @@ Outputs:
 
   ReminderRuleName:
     Value: !Ref ReminderRule
+
+  SendEmailFunctionName:
+    Value: !Ref SendEmailFunction
