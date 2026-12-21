@@ -7,6 +7,9 @@ Parameters:
   NotificationQueueArn:
     Type: String
 
+  NotificationQueueURL:
+    Type: String
+
 Resources:
 
   DoseMateTestTopic:
@@ -19,7 +22,7 @@ Resources:
     Properties:
       Runtime: python3.12
       CodeUri: ../backend/notifications/
-      Handler: reminder.lambda_handler
+      Handler: due_jobs.lambda_handler
       MemorySize: 128
       Timeout: 15
 
@@ -27,26 +30,21 @@ Resources:
 
       Environment:
         Variables:
-          NOTIFICATION_TOPIC_ARN: !Ref DoseMateTestTopic
+          NOTIFICATION_QUEUE_URL: !Ref NotificationQueueURL
 
-  ReminderRule:
-    Type: AWS::Events::Rule
+  ReminderSchedule:
+    Type: AWS::Scheduler::Schedule
     Properties:
       Description: DoseMate reminder schedule
       ScheduleExpression: rate(1 minute)
       State: DISABLED
 
-      Targets:
-        - Arn: !GetAtt ReminderFunction.Arn
-          Id: ReminderLambdaTarget
+      FlexibleTimeWindow:
+        Mode: 'OFF'
 
-  ReminderInvokePermission:
-    Type: AWS::Lambda::Permission
-    Properties:
-      FunctionName: !Ref ReminderFunction
-      Action: lambda:InvokeFunction
-      Principal: events.amazonaws.com
-      SourceArn: !GetAtt ReminderRule.Arn
+      Target:
+        Arn: !GetAtt ReminderFunction.Arn
+        RoleArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole'
 
   SendEmailFunction:
     Type: AWS::Serverless::Function
@@ -82,8 +80,8 @@ Outputs:
   ReminderFunctionName:
     Value: !Ref ReminderFunction
 
-  ReminderRuleName:
-    Value: !Ref ReminderRule
+  ReminderScheduleName:
+    Value: !Ref ReminderSchedule
 
   SendEmailFunctionName:
     Value: !Ref SendEmailFunction
