@@ -12,6 +12,9 @@ Parameters:
   UsersTableName:
     Type: String
 
+  TreatmentsTableName:
+    Type: String
+
   ExecutionRoleName:
     Type: String
     Default: LabRole
@@ -19,6 +22,11 @@ Parameters:
   FrontendOrigin:
     Type: String
     Default: http://localhost:5173
+
+  AppTimeZone:
+    Type: String
+    Default: Asia/Jerusalem
+
 
 Resources:
   DoseMateApi:
@@ -30,7 +38,7 @@ Resources:
 
       Cors:
         AllowOrigin: !Sub "'${FrontendOrigin}'"
-        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
         AllowHeaders: "'Content-Type,Authorization'"
 
       Auth:
@@ -99,6 +107,62 @@ Resources:
             Method: POST
             Auth:
               Authorizer: DoseMateAuthorizer
+
+  TreatmentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/
+      Handler: api.treatment_handler.lambda_handler
+      Timeout: 15
+      MemorySize: 256
+
+      Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ExecutionRoleName}'
+
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTableName
+          TREATMENTS_TABLE: !Ref TreatmentsTableName
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
+          APP_TIME_ZONE: !Ref AppTimeZone
+
+      Events:
+
+        CreateTreatment:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /treatments
+            Method: POST
+
+        ListTreatments:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /treatments
+            Method: GET
+
+        GetTreatment:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /treatments/{id}
+            Method: GET
+
+        UpdateTreatment:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /treatments/{id}
+            Method: PUT
+
+        DeleteTreatment:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /treatments/{id}
+            Method: DELETE
+
 
 
 Outputs:

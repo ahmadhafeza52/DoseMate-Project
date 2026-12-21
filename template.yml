@@ -16,6 +16,25 @@ Resources:
       KeySchema:
         - AttributeName: userId
           KeyType: HASH
+  
+  TreatmentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+
+        - AttributeName: treatmentId
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+
+        - AttributeName: treatmentId
+          KeyType: RANGE
 
   BackendFunction:
     Type: AWS::Serverless::Function
@@ -29,6 +48,7 @@ Resources:
       Environment:
         Variables:
           USERS_TABLE: !Ref UsersTable
+          TREATMENTS_TABLE: !Ref TreatmentsTable
 
   CognitoStack:
     Type: AWS::Serverless::Application
@@ -43,12 +63,16 @@ Resources:
         UserPoolId: !GetAtt CognitoStack.Outputs.UserPoolId
         ClientId: !GetAtt CognitoStack.Outputs.ClientId
         UsersTableName: !Ref UsersTable
-
+        TreatmentsTableName: !Ref TreatmentsTable
+        
 Outputs:
 
   UsersTableName:
     Value: !Ref UsersTable
 
+  TreatmentsTableName:
+    Value: !Ref TreatmentsTable
+    
   BackendFunctionName:
     Value: !Ref BackendFunction
 
