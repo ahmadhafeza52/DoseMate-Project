@@ -112,13 +112,40 @@ Resources:
         InventoryTableName: !Ref InventoryTable
         DoseLogsTableName: !Ref DoseLogsTable
         NotificationsTableName: !Ref NotificationsTable
-        
+  StorageStack:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: infrastructure/storage.yaml
+
+  QueuesStack:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: infrastructure/queues.yaml        
 Outputs:
+
   DoseLogsTableName:
     Value: !Ref DoseLogsTable
+
   NotificationsTableName:
     Value: !Ref NotificationsTable
 
+  DocumentsBucketName:
+    Value: !GetAtt StorageStack.Outputs.DocumentsBucketName
+
+  DocumentsBucketArn:
+    Value: !GetAtt StorageStack.Outputs.DocumentsBucketArn
+
+  NotificationQueueURL:
+    Value: !GetAtt QueuesStack.Outputs.NotificationQueueURL
+
+  NotificationQueueArn:
+    Value: !GetAtt QueuesStack.Outputs.NotificationQueueArn
+
+  DeadLetterQueueURL:
+    Value: !GetAtt QueuesStack.Outputs.DeadLetterQueueURL
+
+  DeadLetterQueueArn:
+    Value: !GetAtt QueuesStack.Outputs.DeadLetterQueueArn
 
   UsersTableName:
     Value: !Ref UsersTable
