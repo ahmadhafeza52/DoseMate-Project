@@ -1,0 +1,35 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: DoseMate notification queues
+
+Resources:
+
+  NotificationDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  NotificationQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 90
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt NotificationDLQ.Arn
+        maxReceiveCount: 5
+
+Outputs:
+
+  NotificationQueueURL:
+    Value: !Ref NotificationQueue
+
+  NotificationQueueArn:
+    Value: !GetAtt NotificationQueue.Arn
+
+  DeadLetterQueueURL:
+    Value: !Ref NotificationDLQ
+
+  DeadLetterQueueArn:
+    Value: !GetAtt NotificationDLQ.Arn
