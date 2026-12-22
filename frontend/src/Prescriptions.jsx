@@ -1,3 +1,4 @@
+import { downloadDocument } from './documentApi'
 import { t, locale } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { prescriptionFiles } from './prescriptionStore'
@@ -19,7 +20,53 @@ function PreviewLink({ file }) {
   )
 }
 
-export default function Prescriptions({ account, treatment, save }) {
+
+function CloudPreview({ owner, treatmentId, documentId }) {
+  const [error, setError] = useState(false)
+
+  async function openDocument() {
+    setError(false)
+
+    const tab = window.open('about:blank', '_blank')
+
+    if (!tab) {
+      setError(true)
+      return
+    }
+
+    tab.opener = null
+
+    try {
+      const url = await downloadDocument(
+        owner, treatmentId, documentId
+      )
+
+      tab.location.replace(url)
+    } catch {
+      tab.close()
+      setError(true)
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="text-button"
+        onClick={openDocument}
+      >
+        {t("צפייה")}
+      </button>
+      {error && <span role="alert">
+        לא ניתן לפתוח את הקובץ
+      </span>}
+    </>
+  )
+}
+
+export default function Prescriptions({
+  account, owner, treatment, save
+}) {
   const { id:treatmentId, renewal } = treatment
   const [expiry, setExpiry] = useState('')
   const [open, setOpen] = useState(false)
@@ -34,11 +81,11 @@ export default function Prescriptions({ account, treatment, save }) {
   useEffect(() => {
     if (!account) return
     let active = true
-    prescriptionFiles(account, treatmentId)
+    prescriptionFiles(account, treatmentId, {}, owner)
       .then(items => { if (active) setFiles(items) })
       .catch(() => { if (active) setError(t("לא ניתן לקרוא את המרשמים מהדפדפן. נסו לרענן את הדף.")) })
     return () => { active = false }
-  }, [account, treatmentId])
+  }, [account, treatmentId, owner])
 
   function upload(event) {
     event.preventDefault()
@@ -53,10 +100,10 @@ export default function Prescriptions({ account, treatment, save }) {
     setBusy(true)
     setError('')
     try {
-      const rows = await prescriptionFiles(account, treatmentId, changes)
+      const rows = await prescriptionFiles(account, treatmentId, changes, owner)
       if (updated && (await save(updated)) === false) {
         for (const row of rows.filter(row => !files.some(file => file.id === row.id))) {
-          await prescriptionFiles(account,treatmentId,{removeId:row.id})
+          await prescriptionFiles(account,treatmentId,{ removeId: row.id },owner)
         }
         setError(t('השמירה נכשלה'))
         return
@@ -101,7 +148,7 @@ export default function Prescriptions({ account, treatment, save }) {
         )}
       </header>
       {error && <p role="alert">{error}</p>}
-      {account && !(account instanceof Map) && <p>{t("הקבצים נשמרים בדפדפן זה בלבד, גם לאחר התנתקות.")}</p>}
+{account && <p>{owner? 'מרשמים חדשים נשמרים בענן. קבצים ישנים עשויים להישאר במכשיר.': 'הקבצים נשמרים במכשיר זה בלבד.'}</p>}
       {account && !error && (busy || !files) && <p role="status">{t("עדכון מרשמים…")}</p>}
       {files?.length === 0 && !busy && <p>{t("אין מרשמים מצורפים לטיפול.")}</p>}
       {files?.map(item => (
@@ -110,7 +157,7 @@ export default function Prescriptions({ account, treatment, save }) {
             <strong><bdi>{item.file.name}</bdi></strong>
             <p>{t("הועלה ב־")}{new Date(item.uploaded).toLocaleDateString(locale())}</p>
           </div>
-          <PreviewLink file={item.file} />
+          {item.remote ? (<CloudPreview owner={owner}treatmentId={treatmentId}documentId={item.id}/>) : (<PreviewLink file={item.file} />)}
           <button type="button" className="text-button" disabled={busy}
             aria-label={`${t("מחיקת")} ${item.file.name}`}
             onClick={() => {

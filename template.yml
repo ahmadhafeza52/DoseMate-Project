@@ -112,6 +112,8 @@ Resources:
         InventoryTableName: !Ref InventoryTable
         DoseLogsTableName: !Ref DoseLogsTable
         NotificationsTableName: !Ref NotificationsTable
+        DocumentsBucketName: !GetAtt StorageStack.Outputs.DocumentsBucketName
+
   StorageStack:
     Type: AWS::Serverless::Application
     Properties:

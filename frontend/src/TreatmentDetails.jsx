@@ -116,7 +116,7 @@ function TreatmentDetails({ treatment, treatments, onBack, onCreate, onSave, onD
             </dialog>
           </div>
           {treatment.active && !expired && <Renewal key={treatment.renewal?.expiry + ':' + treatment.renewal?.advance} treatment={treatment} save={onSave} />}
-          <Prescriptions key={treatment.id} account={storageKey} treatment={treatment} save={onSave} />
+          <Prescriptions key={treatment.id}account={storageKey}owner={cloudOwner}treatment={treatment}save={onSave}/>
         </>
       ) : (
         <div className="dashboard-panel">

@@ -1,3 +1,10 @@
+import {
+  listDocuments,
+  uploadDocument,
+  deleteDocument
+} from './documentApi'
+
+
 function openDatabase() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('dosemate-demo-prescriptions', 1)
@@ -12,7 +19,7 @@ function openDatabase() {
   })
 }
 
-export async function prescriptionFiles(account, treatmentId, changes = {}) {
+async function localPrescriptionFiles(account, treatmentId, changes = {}) {
   // In temporary sessions keep attachments only for the lifetime of this dashboard.
   if (account instanceof Map) {
     const rows = (account.get(treatmentId) ?? []).filter(row => row.id !== changes.removeId)
@@ -37,4 +44,47 @@ export async function prescriptionFiles(account, treatmentId, changes = {}) {
   } finally {
     db.close()
   }
+}
+export async function prescriptionFiles(
+  account,
+  treatmentId,
+  changes = {},
+  owner = null
+) {
+  if (!owner) {
+    return localPrescriptionFiles(
+      account, treatmentId, changes
+    )
+  }
+
+  let localFiles = await localPrescriptionFiles(
+    account, treatmentId
+  )
+
+  if (changes.removeId) {
+    if (localFiles.some(row => row.id === changes.removeId)) {
+      localFiles = await localPrescriptionFiles(
+        account,
+        treatmentId,
+        { removeId: changes.removeId }
+      )
+    } else {
+      await deleteDocument(
+        owner,
+        treatmentId,
+        changes.removeId
+      )
+    }
+  }
+
+  for (const file of changes.additions ?? []) {
+    await uploadDocument(owner, treatmentId, file)
+  }
+
+  const remoteFiles = await listDocuments(
+    owner, treatmentId
+  )
+
+  return [...remoteFiles, ...localFiles]
+    .sort((a, b) => b.uploaded - a.uploaded)
 }

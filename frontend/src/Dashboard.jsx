@@ -320,7 +320,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
       setSnapshot({...next, storageError:failed})
       setMessage(t(creating ? 'הטיפול נוסף לרשימה' : 'פרטי הטיפול עודכנו'))
       if (files.length) {
-        try { await prescriptionFiles(fileAccount, item.id, {additions:files}) }
+        try { await prescriptionFiles(fileAccount,item.id,{ additions: files },user.id) }
         catch { setNotice('הטיפול נשמר בענן. צירוף הקבצים נכשל, אפשר לנסות שוב בפרטי הטיפול.') }
       }
       return item
@@ -538,6 +538,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
             expired={!!selectedTreatment?.endDate && selectedTreatment.endDate < today}
             treatments={treatments}
             storageKey={fileAccount}
+            cloudOwner={selectedTreatment?.cloud ? user.id : undefined}
             treatment={selectedTreatment}
             onSave={updateTreatment}
             onBack={() => onNavigate?.(returnPage)}

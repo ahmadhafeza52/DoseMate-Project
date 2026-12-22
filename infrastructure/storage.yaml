@@ -33,6 +33,7 @@ Resources:
               - GET
               - PUT
               - HEAD
+              - POST
             AllowedHeaders:
               - '*'
 

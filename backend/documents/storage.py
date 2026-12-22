@@ -94,3 +94,62 @@ def generate_download_url(
         "downloadUrl": url,
         "expiresIn": URL_EXPIRATION
     }
+def generate_upload_form(
+    s3_client,
+    bucket_name,
+    user_id,
+    treatment_id,
+    filename,
+    content_type,
+    size
+):
+    from urllib.parse import quote
+
+    if content_type not in ALLOWED_CONTENT_TYPES:
+        raise ValueError("Unsupported file type")
+
+    if type(size) is not int or not 1 <= size <= 10 * 1024 * 1024:
+        raise ValueError("File size must not exceed 10 MB")
+
+    if (
+        not isinstance(filename, str)
+        or not filename.strip()
+        or len(filename.encode("utf-8")) > 200
+        or any(ord(char) < 32 for char in filename)
+    ):
+        raise ValueError("Invalid filename")
+
+    document_id = str(uuid.uuid4())
+
+    key = build_object_key(
+        user_id,
+        treatment_id,
+        document_id
+    )
+
+    fields = {
+        "Content-Type": content_type,
+        "x-amz-meta-filename": quote(filename, safe="")
+    }
+
+    form = s3_client.generate_presigned_post(
+        Bucket=bucket_name,
+        Key=key,
+        Fields=fields,
+        Conditions=[
+            {"Content-Type": content_type},
+            {
+                "x-amz-meta-filename":
+                    fields["x-amz-meta-filename"]
+            },
+            ["content-length-range", size, size]
+        ],
+        ExpiresIn=URL_EXPIRATION
+    )
+
+    return {
+        "documentId": document_id,
+        "uploadUrl": form["url"],
+        "fields": form["fields"],
+        "expiresIn": URL_EXPIRATION
+    }
