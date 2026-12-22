@@ -22,6 +22,12 @@ Resources:
 
 Outputs:
 
+  NotificationQueueName:
+    Value: !GetAtt NotificationQueue.QueueName
+
+  DeadLetterQueueName:
+    Value: !GetAtt NotificationDLQ.QueueName
+
   NotificationQueueURL:
     Value: !Ref NotificationQueue
 

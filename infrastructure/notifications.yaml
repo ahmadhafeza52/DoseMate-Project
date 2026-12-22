@@ -4,62 +4,90 @@ Description: DoseMate notification infrastructure
 
 Parameters:
 
+  InventoryTableName:
+    Type: String
+
+  UsersTableName:
+    Type: String
+
+  TreatmentsTableName:
+    Type: String
+
+  DoseLogsTableName:
+    Type: String
+
+  NotificationsTableName:
+    Type: String
+
+  NotificationDispatchTableName:
+    Type: String
+
   NotificationQueueArn:
     Type: String
 
   NotificationQueueURL:
     Type: String
 
+  AppTimeZone:
+    Type: String
+    Default: Asia/Jerusalem
+
 Resources:
 
-  DoseMateTestTopic:
+  OperationsTopic:
     Type: AWS::SNS::Topic
     Properties:
-      DisplayName: DoseMate
+      DisplayName: DoseMate Operations
 
   ReminderFunction:
     Type: AWS::Serverless::Function
     Properties:
       Runtime: python3.12
-      CodeUri: ../backend/notifications/
-      Handler: due_jobs.lambda_handler
-      MemorySize: 128
-      Timeout: 15
+      CodeUri: ../backend/
+      Handler: notifications.due_jobs.lambda_handler
+      MemorySize: 256
+      Timeout: 60
 
       Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole'
 
       Environment:
         Variables:
+          INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
+          TREATMENTS_TABLE: !Ref TreatmentsTableName
+          DOSE_LOGS_TABLE: !Ref DoseLogsTableName
+          NOTIFICATIONS_TABLE: !Ref NotificationsTableName
+          DISPATCH_TABLE: !Ref NotificationDispatchTableName
           NOTIFICATION_QUEUE_URL: !Ref NotificationQueueURL
+          APP_TIME_ZONE: !Ref AppTimeZone
 
-  ReminderSchedule:
-    Type: AWS::Scheduler::Schedule
-    Properties:
-      Description: DoseMate reminder schedule
-      ScheduleExpression: rate(1 minute)
-      State: DISABLED
-
-      FlexibleTimeWindow:
-        Mode: 'OFF'
-
-      Target:
-        Arn: !GetAtt ReminderFunction.Arn
-        RoleArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole'
+      Events:
+        ReminderSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 minute)
+            Enabled: true
 
   SendEmailFunction:
     Type: AWS::Serverless::Function
     Properties:
       Runtime: python3.12
-      CodeUri: ../backend/notifications/
-      Handler: send_email.lambda_handler
-      MemorySize: 128
+      CodeUri: ../backend/
+      Handler: notifications.send_email.lambda_handler
+      MemorySize: 256
       Timeout: 15
 
       Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole'
 
       Environment:
         Variables:
-          NOTIFICATION_TOPIC_ARN: !Ref DoseMateTestTopic
+          INVENTORY_TABLE: !Ref InventoryTableName
+          USERS_TABLE: !Ref UsersTableName
+          TREATMENTS_TABLE: !Ref TreatmentsTableName
+          DOSE_LOGS_TABLE: !Ref DoseLogsTableName
+          NOTIFICATIONS_TABLE: !Ref NotificationsTableName
+          DISPATCH_TABLE: !Ref NotificationDispatchTableName
+          APP_TIME_ZONE: !Ref AppTimeZone
 
       Events:
         QueueMessages:
@@ -75,13 +103,10 @@ Resources:
 Outputs:
 
   NotificationTopicArn:
-    Value: !Ref DoseMateTestTopic
+    Value: !Ref OperationsTopic
 
   ReminderFunctionName:
     Value: !Ref ReminderFunction
-
-  ReminderScheduleName:
-    Value: !Ref ReminderSchedule
 
   SendEmailFunctionName:
     Value: !Ref SendEmailFunction

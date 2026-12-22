@@ -1,135 +1,91 @@
-import os
-import unittest
-from unittest.mock import Mock, patch
+import json
+from datetime import datetime, UTC
+from unittest.mock import patch
 
-# Prevent real AWS client creation during test imports.
 with patch("boto3.client"):
-    from . import due_jobs, send_email
+    from notifications import send_email
+
+from notifications.reminder import (
+    make_job,
+    treatment_jobs,
+    inventory_jobs
+)
 
 
-class TestNotifications(unittest.TestCase):
+def test_unique_reminder_id():
+    first = make_job(
+        "user-1", "treatment-1",
+        "dose", "2026-12-21", "09:00"
+    )
 
-    def setUp(self):
-        self.sqs = Mock()
-        self.sns = Mock()
+    second = make_job(
+        "user-1", "treatment-1",
+        "dose", "2026-12-21", "09:00"
+    )
 
-        self.sqs.send_message.return_value = {
-            "MessageId": "test-message-id"
-        }
+    assert first["jobId"] == second["jobId"]
 
-        self.sns.publish.return_value = {
-            "MessageId": "test-email-id"
-        }
 
-        self.env_patch = patch.dict(os.environ, {
-            "NOTIFICATION_QUEUE_URL": "https://example.com/queue",
-            "NOTIFICATION_TOPIC_ARN": "arn:aws:sns:us-east-1:123456789012:test"
-        })
+def test_scheduled_dose_reminder():
+    treatment = {
+        "userId": "user-1",
+        "treatmentId": "treatment-1",
+        "active": True,
+        "startDate": "2026-12-21",
+        "endDate": "2026-12-31",
+        "cycle": "two",
+        "doseTimes": ["09:00"]
+    }
 
-        self.sqs_patch = patch.object(due_jobs, "sqs", self.sqs)
-        self.sns_patch = patch.object(send_email, "sns", self.sns)
+    now = datetime(
+        2026, 12, 21, 8, 45, tzinfo=UTC
+    )
 
-        for patcher in [
-            self.env_patch,
-            self.sqs_patch,
-            self.sns_patch
-        ]:
-            patcher.start()
-            self.addCleanup(patcher.stop)
+    jobs = list(
+        treatment_jobs(treatment, {"lead": 15}, now)
+    )
 
-    def create_record(
-        self,
-        body="DOSEMATE_TEST_NOTIFICATION",
-        message_id="msg-1"
+    assert len(jobs) == 1
+    assert jobs[0]["kind"] == "dose"
+    assert jobs[0]["time"] == "09:00"
+
+
+def test_low_inventory_reminder():
+    item = {
+        "userId": "user-1",
+        "inventoryId": "inventory-1",
+        "quantity": 2,
+        "threshold": 5
+    }
+
+    now = datetime(
+        2026, 12, 21, 9, 0, tzinfo=UTC
+    )
+
+    jobs = list(inventory_jobs(item, now))
+
+    assert len(jobs) == 1
+    assert jobs[0]["kind"] == "stock"
+
+
+def test_failed_sqs_record():
+    record = {
+        "messageId": "message-1",
+        "body": json.dumps({"jobId": "job-1"})
+    }
+
+    with patch.object(
+        send_email,
+        "process_job",
+        side_effect=RuntimeError("Service unavailable")
     ):
-        return {
-            "messageId": message_id,
-            "body": body
-        }
-
-    def test_due_job_queued(self):
-        result = due_jobs.lambda_handler({}, None)
-
-        self.assertEqual(
-            result["messageId"],
-            "test-message-id"
+        result = send_email.lambda_handler(
+            {"Records": [record]},
+            None
         )
 
-        self.sqs.send_message.assert_called_once_with(
-            QueueUrl=os.environ["NOTIFICATION_QUEUE_URL"],
-            MessageBody="DOSEMATE_TEST_NOTIFICATION"
-        )
-
-    def test_queue_failure(self):
-        self.sqs.send_message.side_effect = RuntimeError(
-            "Queue unavailable"
-        )
-
-        with self.assertRaises(RuntimeError):
-            due_jobs.lambda_handler({}, None)
-
-    def test_successful_email(self):
-        event = {
-            "Records": [self.create_record()]
-        }
-
-        result = send_email.lambda_handler(event, None)
-
-        self.assertEqual(result["batchItemFailures"], [])
-        self.sns.publish.assert_called_once()
-
-    def test_invalid_message(self):
-        event = {
-            "Records": [
-                self.create_record("INVALID_NOTIFICATION")
-            ]
-        }
-
-        result = send_email.lambda_handler(event, None)
-
-        self.assertEqual(
-            result["batchItemFailures"],
-            [{"itemIdentifier": "msg-1"}]
-        )
-
-        self.sns.publish.assert_not_called()
-
-    def test_email_failure(self):
-        self.sns.publish.side_effect = RuntimeError(
-            "SNS unavailable"
-        )
-
-        event = {
-            "Records": [self.create_record()]
-        }
-
-        result = send_email.lambda_handler(event, None)
-
-        self.assertEqual(
-            result["batchItemFailures"],
-            [{"itemIdentifier": "msg-1"}]
-        )
-
-    def test_mixed_batch(self):
-        event = {
-            "Records": [
-                self.create_record(message_id="valid"),
-                self.create_record(
-                    "INVALID_NOTIFICATION",
-                    "invalid"
-                )
-            ]
-        }
-
-        result = send_email.lambda_handler(event, None)
-
-        self.assertEqual(
-            result["batchItemFailures"],
-            [{"itemIdentifier": "invalid"}]
-        )
-
-        self.sns.publish.assert_called_once()
-
-
-if __name__ == "__main__":
-    unittest.main()
+    assert result == {
+        "batchItemFailures": [
+            {"itemIdentifier": "message-1"}
+        ]
+    }

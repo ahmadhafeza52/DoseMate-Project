@@ -51,6 +51,7 @@ const cloudApi = treatmentApi({
 })
 
 function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashboard', language, onLanguage }) {
+  const [message, setMessage] = useState('')
   const connection = useAccountCheck(user.id)
   const prefsKey = 'dosemate:prefs:' + user.id
   const [prefs, setPrefs] = useState(() => {
@@ -135,7 +136,6 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
   const unread = alerts.filter(alert => !read.has(alert.key))
   const notificationCount = unread.length
   const nextReminder = unread.find(alert => alert.type === 'reminder')?.dose
-  const [message, setMessage] = useState('')
   useEffect(() => {
     if (!message) return
     const timer = setTimeout(() => setMessage(''), message.previous ? 10000 : 4500)
@@ -552,6 +552,7 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
           />
         ) : screen === 'notifications' ? (
           <Notifications
+            owner={user.id}
             alerts={alerts}
             read={read}
             onRead={markRead}

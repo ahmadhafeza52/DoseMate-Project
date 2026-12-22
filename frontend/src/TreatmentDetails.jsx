@@ -12,7 +12,7 @@ function TreatmentDate({ value }) {
   return <time dateTime={value} dir="ltr">{value.split('-').reverse().join('.')}</time>
 }
 
-function TreatmentDetails({ treatment, treatments, onBack, onCreate, onSave, onDuplicate, storageKey, fromArchive, expired }) {
+function TreatmentDetails({ treatment, treatments, onBack, onCreate, onSave, onDuplicate, storageKey, cloudOwner, fromArchive, expired }) {
   const [editing, setEditing] = useState(false)
   const confirmation = useRef(null)
 

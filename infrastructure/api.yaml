@@ -319,6 +319,77 @@ Resources:
             RestApiId: !Ref DoseMateApi
             Path: /treatments/{id}/documents/{documentId}
             Method: DELETE
+
+  MedicationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/
+      Handler: medications.handler.lambda_handler
+      Timeout: 15
+      MemorySize: 128
+
+      Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ExecutionRoleName}'
+
+      Environment:
+        Variables:
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
+
+      Events:
+        SearchMedications:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /medications
+            Method: GET
+
+  EmailFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: ../backend/
+      Handler: api.email_handler.lambda_handler
+      Timeout: 15
+      MemorySize: 256
+
+      Role: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ExecutionRoleName}'
+
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTableName
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
+          TOPIC_NAMESPACE: !Ref AWS::StackName
+
+      Events:
+
+        GetEmailSettings:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /notifications/email
+            Method: GET
+
+        EnableEmail:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /notifications/email
+            Method: POST
+
+        DisableEmail:
+          Type: Api
+          Properties:
+            RestApiId: !Ref DoseMateApi
+            Path: /notifications/email
+            Method: DELETE
+
 Outputs:
+
+  ApiName:
+    Value: DoseMate-API
+
+  ApiStageName:
+    Value: dev
+
   ApiURL:
     Value: !Sub 'https://${DoseMateApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/dev'

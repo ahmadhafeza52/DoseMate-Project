@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { t } from './i18n'
 import './Notifications.css'
+import EmailReminderSettings from './EmailReminderSettings'
 
-export default function Notifications({ alerts, read, onRead, onDismiss, onReport, onInventory, onDetails, lead, onLead }) {
+export default function Notifications({ alerts, read, owner, onRead, onDismiss, onReport, onInventory, onDetails, lead, onLead }) {
   const [filter, setFilter] = useState('all')
   const [category, setCategory] = useState('all')
   const labels = { pending: t('טרם דווח'), reminder: t('תזכורות לפני נטילה'), stock: t('התראות מלאי'), renewal:t('תזכורת לחידוש מרשם') }
@@ -13,6 +14,7 @@ export default function Notifications({ alerts, read, onRead, onDismiss, onRepor
   const unread = alerts.filter(alert => !read.has(alert.key))
   return (
     <section className="notifications" aria-label={t('התראות פעילות')}>
+      <EmailReminderSettings owner={owner} />
       <section className="dashboard-panel inbox">
         <header className="panel-header">
           <div>

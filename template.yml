@@ -81,6 +81,23 @@ Resources:
         - AttributeName: userId
           KeyType: HASH
 
+  NotificationDispatchTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: jobId
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: jobId
+          KeyType: HASH
+
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
   BackendFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -122,8 +139,39 @@ Resources:
   QueuesStack:
     Type: AWS::Serverless::Application
     Properties:
-      Location: infrastructure/queues.yaml        
+      Location: infrastructure/queues.yaml     
+
+  NotificationsStack:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: infrastructure/notifications.yaml
+      Parameters:
+        NotificationQueueArn: !GetAtt QueuesStack.Outputs.NotificationQueueArn
+        NotificationQueueURL: !GetAtt QueuesStack.Outputs.NotificationQueueURL
+        UsersTableName: !Ref UsersTable
+        TreatmentsTableName: !Ref TreatmentsTable
+        DoseLogsTableName: !Ref DoseLogsTable
+        NotificationsTableName: !Ref NotificationsTable
+        InventoryTableName: !Ref InventoryTable
+        NotificationDispatchTableName: !Ref NotificationDispatchTable
+
+  MonitoringStack:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: infrastructure/monitoring.yaml
+      Parameters:
+        ApiName: !GetAtt ApiStack.Outputs.ApiName
+        ApiStageName: !GetAtt ApiStack.Outputs.ApiStageName
+        ReminderFunctionName: !GetAtt NotificationsStack.Outputs.ReminderFunctionName
+        SendEmailFunctionName: !GetAtt NotificationsStack.Outputs.SendEmailFunctionName
+        NotificationQueueName: !GetAtt QueuesStack.Outputs.NotificationQueueName
+        DeadLetterQueueName: !GetAtt QueuesStack.Outputs.DeadLetterQueueName
+        OperationsTopicArn: !GetAtt NotificationsStack.Outputs.NotificationTopicArn
+
 Outputs:
+
+  NotificationDispatchTableName:
+    Value: !Ref NotificationDispatchTable
 
   DoseLogsTableName:
     Value: !Ref DoseLogsTable
