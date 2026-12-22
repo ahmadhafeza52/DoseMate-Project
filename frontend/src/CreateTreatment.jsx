@@ -6,6 +6,7 @@ import { Directions } from './Directions'
 import { t } from './i18n'
 import { duplicateName } from './activity'
 import { useEffect, useState } from 'react'
+import { searchMedicationNames } from './medicationApi'
 
 const weekdays = [
   { id: 'sun', label: 'א׳' },
@@ -60,7 +61,7 @@ function CreateTreatment({ draftKey, ...props }) {
     })}/>
 }
 
-function TreatmentForm({ treatment, onCancel, onSave, treatments = [], duplicating = false, searchCatalog, capture, status, clear }) {
+function TreatmentForm({ treatment, onCancel, onSave, treatments = [], duplicating = false, searchCatalog = searchMedicationNames, capture, status, clear }) {
   const editing = treatment?.id != null && !duplicating
   const [attachments, attach] = useState([])
   const [expiry, setExpiry] = useState(treatment?.rxExpiry ?? '')
