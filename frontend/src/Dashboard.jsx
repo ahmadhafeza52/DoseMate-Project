@@ -23,6 +23,7 @@ import TreatmentStatus from './TreatmentStatus'
 import Inventory, { StockEditor } from './Inventory.jsx'
 import { needsRestock, inventoryGroups, sharedInventory, stockKey, updateStock } from './inventory'
 import { archived, buildAlerts } from './activity'
+import Patients from './Patients'
 import AccountMenu from './AccountMenu'
 import { Welcome } from './Progress'
 import { Archive } from './Support'
@@ -34,6 +35,8 @@ import QuickActions, { Count } from './QuickActions'
 
 const screenTitles = {
   archive: 'ארכיון טיפולים',
+  patients: 'אנשים שאני מלווה',
+  companions: 'המלווים שלי',
   calendar: 'לוח שנה',
   notifications: 'התראות',
   history: 'היסטוריה ודוחות',
@@ -242,6 +245,8 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
     { label: t("לוח שנה"), id: 'calendar' },
     { label: t("היסטוריה ודוחות"), id: 'history' },
     { label: t('ארכיון טיפולים'), id: 'archive' },
+    { label: t('אנשים שאני מלווה'), id: 'patients' },
+    { label: t('המלווים שלי'), id: 'companions' },
     { label: t("התראות"), id: 'notifications' },
   ]
 
@@ -366,7 +371,9 @@ function Dashboard({ onNavigate, onLogout, onSaveProfile, user, screen = 'dashbo
           onConfirm={confirmDose} onClose={() => setReporting(null)} />}
 
         <div className="screen-view" key={screen}>
-        {screen === 'archive' ? (
+        {screen === 'patients' || screen === 'companions' ? (
+          <Patients key={screen} companions={screen === 'companions'} today={today} />
+        ) : screen === 'archive' ? (
           <Archive treatments={treatments} today={today} onOpen={openTreatment} />
         ) : screen === 'calendar' ? (
           <Calendar now={now} treatments={treatments} reports={reports} onDetails={openTreatment} onReport={setReporting} />

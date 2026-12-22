@@ -25,7 +25,7 @@ function Loading() {
 
 const supportedScreens = [
   'dashboard', 'journal', 'create-treatment', 'treatment', 'inventory', 'history', 'notifications',
-  'calendar', 'archive',
+  'calendar', 'archive', 'patients', 'companions',
 ]
 
 function getScreenFromHash() {
